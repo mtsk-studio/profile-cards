@@ -1,80 +1,245 @@
-# How the cards work
+# Profile Cards techniques
 
-This guide describes the approach used in the independent Profile Cards demos, with suggestions for building and optimizing new scenes. Demo 1 was inspired by [MindDock / off-axis-demo](https://github.com/MindDock/off-axis-demo).
+Use this guide to build an original animated card. The [catalog](README.md#card-catalog) lists all 25 examples and their controls. Start with the [copyable prompt](README.md#create-with-ai) to work with a coding assistant.
 
-## 1. Scene and projection
+## Choose the rendering approach
 
-The first two collections use HTML and JavaScript to create and animate procedural 3D geometry, with GLSL shaders running through WebGL. The main advanced demos implement an asymmetric perspective matrix directly. Unlike a conventional centered camera orbit, the aperture stays fixed while the virtual eye moves.
+| If the idea depends on… | Start here | First test |
+| --- | --- | --- |
+| A machine seen through a fixed opening | [1 · Mechanical](#1-mechanical) | The frame stays fixed while different depths move. |
+| A scene beside typeset copy | [2 · Illustrated](#2-illustrated) | Moving scenery never paints over the title. |
+| A surface that visitors can touch | [3 · Mercury](#3-mercury) | The effect follows a finger, then recovers cleanly. |
+| Looking between layers or handling objects | [4 · Paper Kyoto](#4-paper-kyoto) | A near object reveals a farther one as the eye moves. |
+| Lensing, a planet, glowing gas or a portal | [5 · Cosmic Rift](#5-cosmic-rift) | The silhouette and depth still read with glow disabled. |
+| A different idea or a hybrid | [Combine techniques](#combine-techniques) | One camera and one input model explain the scene. |
 
-For a screen centered on the world origin at z = 0, half-width W, half-height H, eye position (ex, ey, d) with d > 0, and near plane n, the off-center frustum bounds are:
+**For a coding assistant.** Read the brief, compare the five families and ask the user to choose before building. Open the closest linked HTML file. Search for the function names below, then trace one frame from initialization through input, update and drawing. For Paper Kyoto, start at the final application script after the bundled library. If a file is unavailable, name the gap and ask for that file. Distinguish what you inspected from what you ran.
 
-- left = n * (-W - ex) / d
-- right = n * (W - ex) / d
-- bottom = n * (-H - ey) / d
-- top = n * (H - ey) / d
+Decide what must remain legible in a still, what moves on its own, what a gesture changes and where the result will run. Sketch the resting pose and the most extreme pose at the smallest display size. Use the card's actual display rectangle for projection and picking.
 
-Use these bounds with a standard asymmetric perspective matrix and a view translation of (-ex, -ey, -d). The projected screen corners remain fixed. The geometry behind the screen moves with depth-dependent parallax.
+[Input and embedding](#input-and-embedding) · [Performance](#performance-and-recovery) · [Export](#capture-and-publish) · [Repository layout](#repository-layout) · [Verification](#verification)
 
-See the windowCamera and eyeAt functions in [Gyro Bloom](Demo%201/gyro-bloom.html). MindDock's original demo uses real webcam-based head tracking and Three.js camera projection; the mechanical cards use a predetermined virtual-eye path instead.
+## 1. Mechanical
 
-### Two ways to draw the window
+[Open the chamber](https://mtsk-studio.github.io/profile-cards/#demo1). The mechanical cards use WebGL 2, procedural geometry and a scripted eye path. A fixed aperture anchors the room while the assembly moves independently. No camera permission is needed.
 
-[Demo 1](Demo%201) uses WebGL 2 for the full chamber. [Demo 2](Demo%202) clips a 3D viewport into a 1440 × 370 Canvas 2D composition. In [Meridian Drift](Demo%202/meridian-drift.html), follow `paint` from the cached stationery through the sky, projected meshes and grain. The title stays fixed. The scene uses WebGL when available and `drawSoftware` otherwise.
+| Source | Read first | Technique to transfer |
+| --- | --- | --- |
+| [Monolith Relay](Demo%201/monolith-relay.html) | `blade`, `vanePack`, `core` | Build opposing banks around a central opening. Keep the brightest part of the core visible between successive blades. |
+| [Gyro Bloom](Demo%201/gyro-bloom.html) | `petal`, `yoke`, `pose`, `assembly` | Sweep a curved profile along each blade. Put its hinge at the mounting point and stagger the two tiers so the crystal stays visible. |
+| [Astra Axis](Demo%201/astra-axis.html) | `makeMachine`, `bearings`, `windowCamera` | Compose the spindle transform inside the gimbal transform. Use visible bearings to explain each axis. |
+| [Tesseract Forge](Demo%201/tesseract-forge-blue.html) | `beam`, `cubeFrame`, `gem` | Give the rails bright bevels and recessed channels. Check the swept radius of each nested frame before choosing its size. |
+| [Helix Drive](Demo%201/helix-drive.html) | `makeMachine`, `ring`, `draw` | Reuse the carrier transform for the inner assembly and spindle. Their opposite rotations complete two and three turns per cycle. |
 
-## 2. Geometry and appearance
+### Fixed-window projection
 
-Create original meshes with distinct local transforms for independently moving components. Generate vertices, normals and material parameters once, upload them to GPU buffers, and use model matrices for motion. Beveled edges, layered metal components, contrasting roughness, and controlled light sources improve perceived depth.
+Place the aperture at `z = 0`, centered on the origin. Its half-extents are `W, H`. The eye is `(ex, ey, d)` with `d > 0`. Place the subject behind the aperture at negative z. Given near distance `n > 0`, construct an asymmetric frustum with these planes.
 
-Use a fixed chamber, floor and wall grid, and distance-dependent fading into darkness. Advanced demos use depth testing, shadow maps, procedural reflections, approximate glass refraction and post-processing. These optical effects are real-time approximations, not full ray tracing.
+```text
+left   = n * (-W - ex) / d       right = n * (W - ex) / d
+bottom = n * (-H - ey) / d       top   = n * (H - ey) / d
+view   = translate(-ex, -ey, -d)
+```
 
-## 3. Animation and bounds
+Keep the camera axes parallel to the window. Choose a far plane beyond the back wall. For a point P, intersect the line from eye to point with the aperture using `s = d / (d - P.z)` and `hit = eye.xy + s * (P.xy - eye.xy)`. Divide by `(W,H)` to obtain normalized device coordinates. Map y upward in the projection and invert it once for a top-left canvas origin.
 
-Use elapsed time rather than incrementing rotation per frame. For a loop of length T, use phase = 2 * PI * (time modulo T) / T. Periodic transforms with integer phase frequencies return to their initial pose. Most advanced demos expose window.renderAt(seconds) for deterministic exports.
+**Debug the camera before materials.** Project all four corners at several eye positions. They must stay at `(±1, ±1)`. Place two markers at different depths and move the eye sideways. If the frame drifts, check the sign of the view translation and remove any extra look-at rotation. See `eyeAt` and `windowCamera` in Gyro Bloom.
 
-Compute conservative transformed bounds for every moving assembly, including articulated parts and the outermost vertex. Check top, bottom, sides and front-aperture clearance throughout the cycle. A finite frame sample helps detect clipping, but analytical bounds are preferable when possible.
+### Assembly, lighting and loops
 
-## 4. Website performance
+- Build meshes once in local space. Compose parent, pivot, local rotation and inverse pivot in that order for a part authored away from its hinge. Preserve distinct normals and finishes when indexing adjacent faces. Reuse matrices and vertex arrays.
+- Use thin filtered grid lines and reflected light panels to separate polished edges. Compare Gyro Bloom's `blocked`, `contact` and `haze` with Monolith Relay's `reflectedGrid`. Inspect contact shadows before increasing bloom.
+- Use elapsed seconds and `phase = 2π × ((seconds mod T) / T)`. Integer harmonics make position and velocity continuous. Give the eye and the mechanism different amplitudes and phases. The ten Mechanical and Illustrated examples use `T = 16`.
+- Bound the entire moving assembly, including screws and blade tips. A rigid part stays inside its pivot-centered bounding sphere. Articulated parts also need clearance for the travel of the pivot. Inspect extreme poses, the front plane and projected image edges.
 
-These experimental scenes are not fully optimized for production use. The existing pre-rendered profile cards have received separate delivery optimizations, but live WebGL scenes may still stutter, especially when several are active on a page.
+## 2. Illustrated
 
-For new implementations:
+[Open the illustrated collection](https://mtsk-studio.github.io/profile-cards/#demo2). The 1440 × 370 composition combines fixed Canvas 2D lettering with a clipped moving world. Start at `primeCard` and `paint`. Follow the list passed to `geometry` to distinguish scenery, subject and foreground. The variable `ship` can hold a train or observatory.
 
-- Profile CPU and GPU frame times; target a stable frame budget for the chosen refresh rate.
-- Render only visible scenes. Pause hidden tabs and off-screen canvases using visibility and intersection observers.
-- Reuse buffers, textures, framebuffer objects and typed arrays. Avoid per-frame geometry reconstruction and synchronous GPU readback.
-- Measure costly shadow, reflection and bloom passes independently. Choose suitable render-target sizes, use batching or instancing where appropriate, and adapt internal resolution to the displayed size and device capability.
-- Preserve geometry and material detail wherever possible. Validate visual output before changing quality settings.
-- Release WebGL resources on teardown, handle context loss, and provide a static fallback for unsupported devices.
+| Source | Construction | Detail worth reusing |
+| --- | --- | --- |
+| [Meridian Drift](Demo%202/meridian-drift.html) | `hull`, `fin`, `ridge`, `propMatrix` | Render a distant escort from the same model. Change its scale, contrast and depth. Attach the spinning screws to the moving hull. |
+| [Bathyal Echo](Demo%202/bathyal-echo.html) | `lathe`, `ell`, `branch` | Set a glazed observation dome and a bright pressure hull against layered cool water. Use branches close to the eye for parallax. |
+| [Copper Transit](Demo%202/copper-transit.html) | `panel`, `truss`, `paint` | Let the bridge establish scale. Keep the locomotive aligned to the rail while the landscape shifts in depth. |
+| [Aster Archive](Demo%202/aster-archive.html) | `rod`, `panel`, `geometry` | Separate the dish, feed supports and thin solar panels in silhouette. Leave space between the satellite and its planetary backdrop. |
+| [Tidal Courier](Demo%202/tidal-courier.html) | `tri`, `rod`, `paint` | Use separate sail faces, spars and fine rigging. A lighthouse gives the vessel a stable reference on shore. |
 
-### Playback and capture
+1. Draw the border, title, imprint and stationary paper once. Measure the title with the intended font and reserve its width before allocating the scene.
+2. Save the 2D context, translate to the window, clip to its rectangle and draw an oversized sky. Allow enough overscan for the full eye path.
+3. Project the world using the [fixed-window model](#fixed-window-projection). Use the same triangles, transforms and palette for WebGL and `drawSoftware`. Test the software path with WebGL disabled.
+4. Restore the context and apply subtle grain. Keep grain stable between frames to avoid flicker and excessive encoded size. Compare the title area at opposite eye positions.
 
-The ten cards in Demos 1 and 2 use elapsed time and a 16-second loop. Standalone WebGL cards aim for 60 FPS. Embedded cards and software rendering aim for 30 FPS. The scheduler carries its next deadline across refreshes and skips missed slots. Sustained pressure lowers the target to 30 FPS. After 300 stable frames it can try a higher setting again.
+[Demo 2/index.html](Demo%202/index.html) is a local comparison page. Keep its five neighboring files together when using it.
 
-- **Mechanical cards** reuse temporary matrices and index vertices by position, normal and finish to preserve hard edges. Live width is capped at 1440 pixels. Under sustained load the drawing buffer can shrink to 70% in each dimension. Capture bypasses this downscaling.
-- **Illustrated cards** draw the title and paper border once, then update only the moving window. WebGL caches vertex layouts when the browser supports them. A software rasterizer handles unavailable WebGL.
-- **Mercury cards** use WebGL 2 with procedural studio lighting. Typography and Rain accumulate droplet density in a texture. Liquid Memory builds a surface mesh around volumes of metal. Living Mirror shades a changing field of surface normals, and Ferrofluid displaces a triangular mesh. Each file initializes just its own scene. Under sustained frame pressure it switches from a 60 FPS target to 30 FPS and periodically retries 60 FPS without shrinking the render target.
-- **Gallery** uses WebP covers on the homepage. Each demo mounts one live iframe, replaces it when another card is selected and removes it on return to Home. Hidden documents and off-screen cards suspend rendering.
+## 3. Mercury
 
-### Add a collection
+[Open the metal editor](https://mtsk-studio.github.io/profile-cards/#demo3). The consistent finish comes from the simulated studio in `studio` with broad bright panels, dark flags and warm and cool reflections. The surface representation changes with the interaction. Choose it before tuning silver, gold or rose copper.
 
-Keep standalone sources in a numbered folder such as `Demo 4/`. Copy the same HTML files to `docs/demo4/` and place their WebP thumbnails in `docs/covers/`, matching the HTML basenames. Add a collection link in `docs/index.html` with its cover, label, title and `data-path`, then add an ordered entry in `docs/gallery.js`. The navigation, totals, individual card URLs and download links use those entries. Preserve `docs/demos/` for existing Demo 1 links.
+| Source | Surface | Implementation path |
+| --- | --- | --- |
+| [Mercury Typography](Demo%203/01-mercury-typography.html) | Particles with a resting silhouette | `paintLabel` or `setLogo` → `makeText` → `typography` → `renderDrops`. Store home positions. Combine droplet density with the original relief map as particles settle so fine details return. |
+| [Liquid Memory](Demo%203/02-liquid-memory.html) | Editable 3D volumes | `pick`, `updateDrag`, `release`, `rebuild`. Evaluate compact density kernels near the active lobes and build a surface-net mesh. Keep volume proportional to radius cubed. Fuse at the release site so a passing drag is reversible. |
+| [Living Mirror](Demo%203/03-living-mirror.html) | Reflective wave field | `ripple` stores center, age and strength in a ring buffer of 14 waves. `waveStep` ages waves and damps the raised surface. Use the local slope to distort the reflection. |
+| [Ferrofluid](Demo%203/04-ferrofluid.html) | Displaced triangle grid | `grid` creates indexed strips. The vertex shader uses `pitch` for spacing and the pointer for the peak cluster. Keep enough samples per peak at the tightest spacing. |
+| [Mercury Rain](Demo%203/05-mercury-rain.html) | Moving beads and a collector | `takeDrop`, `collect`, `rainStep`, `letGo`. Sweep the whole drag segment for collisions. Stretch the loaded drop as it falls and shed small beads after release. |
 
-For Mercury, use a 3.5:1 iframe, or switch to 2.3:1 when the available width is 680 pixels or less. Test pointer capture and touch on the embedded card as well as the standalone page.
+**For text and logos.** Measure grapheme clusters and glyph bounds. Use the mask's visible bounds to center the artwork. Typography accumulates overlapping splats in a texture with additive blending, then shades a common surface. A spring pulls each displaced particle toward its home. Check the holes in O and B, a long name, a transparent silhouette and small internal details.
 
-Frame targets are budgets. Measure actual playback on the intended device, especially with several cards in view.
+The [gallery editor](docs/gallery.js) limits text to 24 characters and accepts PNG, JPEG or WebP up to 10 MB. `importLogo` rasterizes the image locally and can remove a flat background. The component receives PNG data. The customized download stores artwork and finish in the HTML. The PNG capture draws the assembled shape on transparency. JPEG captures the current scene. See [usage and embed options](README.md#customize-mercury-typography).
 
-## 5. Animated portfolio cards
+**Check the host page.** A working standalone canvas can lose hover inside a covered frame. Inspect the element under the pointer. Keep the iframe interactive, its background transparent in bare mode and navigation separate from drag handling. The gallery's `mountBrand` and `bindLogoLink` preserve Mercury's 330 ms double-tap gesture while a single logo click returns home. A plain copy of the embed needs no gallery navigation code.
 
-GitHub READMEs cannot run custom WebGL scenes. Capture deterministic frames and encode them as animated images instead. The published previews use 30 FPS, 16-second sequences, responsive AVIF sources and WebP fallback. Keep full-quality masters separately, compare encoded frames visually, and test real browser playback at desktop and mobile sizes. Preserve rounded-corner alpha in every frame (AVIF auxiliary alpha track or WebP alpha); verify the decoded alpha channel rather than assuming an RGB encode retains transparency. Avoid loading oversized images or rendering live WebGL for noninteractive previews.
+## 4. Paper Kyoto
 
-For ordinary websites, live WebGL is possible, but a pre-rendered image or video may be more efficient when no interaction is needed. Choose based on actual profiling and browser compatibility.
+[Open the paper dioramas](https://mtsk-studio.github.io/profile-cards/#demo4). Each file bundles Three.js r179 and its license. Search the final script for `atmosphere`, the scene builder, `aim`, `pickAt` and `renderFrame`. This camera changes position and look target. Use perspective, overlap and cast shadows to show the space between layers.
 
-### Capture a repeatable loop
+| Source | Scene builder | How to construct the response |
+| --- | --- | --- |
+| [Kyoto After Rain](Demo%204/01-kyoto-after-rain.html) | `rainStreet`, `makeRain`, `makeWater` | Keep roofs, curtains, lanterns and wet stone at distinct depths. Pick the lantern first. Send an unclaimed tap to the road plane for a ripple. |
+| [The Thousand Gates](Demo%204/02-the-thousand-gates.html) | `gates`, `leafGeometry`, `breeze` | Build a seven-gate tile. Wrap travel by its full length and offset adjacent copies together. Couple a swipe to leaves and stillness to dusk. Inspect reverse travel at the wrap. |
+| [Sakura in the Wind](Demo%204/03-sakura-in-the-wind.html) | `cherry`, `flowerPaper`, `sakura` | Keep attached blossoms on the branches. Use separate moving petals so a sweep can disturb the canopy and the ground. Project pond taps into the water plane to guide the koi. |
+| [The Origami Sky](Demo%204/04-the-origami-sky.html) | `foldedBird`, `face`, `origami` | Keep a consistent vertex correspondence between flat paper and folded triangles. Vary the tint per face. Preserve the crane's position while it opens and closes. Let the sun move independently. |
+| [Lanterns of the Floating City](Demo%204/05-lanterns-of-the-floating-city.html) | `river`, `floatLight`, `boat`, `burst` | Resolve a hit on a lantern before interpreting empty space. Distinguish sky taps, water taps and holds. Once a hold creates a lantern, consume that gesture to avoid a second action on release. |
 
-For Demo 1 or Demo 2, open a standalone scene and call `window.renderAt(4)` in the browser console to hold the four-second frame. Reload to resume live playback. For a 30 FPS export, capture frames 0 through 479 at `frame / 30` seconds. The frame at 16 seconds repeats the opening pose, so omit it from the export. Compare 0 and 16 for repeatability and inspect the transition from frame 479 to frame 0 for jumps.
+### Building depth without losing the paper look
 
-Mercury is interactive and has no fixed loop. Record a gesture sequence or capture a still after the letters settle.
+- **Block out the view.** Put a partly occluding shape near the camera, the interactive object in the middle and a landmark behind it. Move between both camera extremes. Make sure there is real scenery behind the foreground cutout. Reframe portrait views in `aim` and `resize`.
+- **Batch by behavior.** Use `item` and `flush` for repeated shapes. For moving pieces, update the world matrices before packing instance transforms. In the busy scenes, inspect `batchMotion` and `gather`. Update instance counts and dirty flags together so hidden objects disappear.
+- **Place the pointer in the right space.** `pickAt` projects candidates to the screen and accounts for aspect ratio. `ground` casts a ray through the camera into a horizontal plane. Use `locate` in the crane scene to drag along a chosen depth plane. Resize and zoom before testing a small target.
+- **Reflect selectively.** `makeWater` uses a second camera and a 768 × 384 reflection target. Exclude the reflective surface from its own pass, project the texture onto the road or pond and perturb the sample with timed rings. A stale reflection after an input change is a reason to refresh the pass.
 
-## Attribution
+## 5. Cosmic Rift
 
-See the repository [credits and license](README.md#credits-and-attribution). Do not assume the license for these original demos also applies to upstream code or third-party assets.
+[Open Event Horizon](https://mtsk-studio.github.io/profile-cards/#demo5). Start at `src.common`, the named scene shader and `render`. Then read `step` and the pointer handlers to see how the interaction changes the shader inputs. The cards use WebGL 2 with a built-in still for unavailable graphics.
+
+| Source | Primary representation | Critical detail |
+| --- | --- | --- |
+| [Event Horizon](Demo%205/01-event-horizon.html) | `orbitTable`, `src.hole`, `plasma` | Precompute light paths, bend the background and composite repeated disk crossings. Keep the narrow ring distinct from the broad glow. |
+| [Planetfall](Demo%205/02-planetfall.html) | `shards`, `crust`, `tear`, `drawRocks` | The gap between the two nearest cell distances defines cracks. Keep the crust pattern in planet coordinates. Match a missing patch to an independently moving rock. |
+| [Stellar Nursery](Demo%205/03-stellar-nursery.html) | `src.dust`, `VOLUMETRIC`, `cloudMap` | March 32 jittered samples through layered 3D noise. Carry remaining light transmission in alpha. Composite smaller stars and foreground dust separately. Sweep to stir, hold to gather and release to ignite. |
+| [The Rift](Demo%205/04-the-rift.html) | `drawTear`, `inkData`, `galaxy` | Store opening width in a 256-sample profile along the tear. Widen rows near the pointer. Require a stationary hold inside the opening before crossing so drawing cannot accidentally trigger travel. |
+| [Orbital Silence](Demo%205/05-orbital-silence.html) | `band`, `populate`, `pickRock`, `projectRock` | Evaluate opacity by ring radius, including narrow gaps. Reuse that structure for shadows on the planet. Use instanced fragments close to the camera and project them for picking. |
+
+### Event Horizon, pass by pass
+
+1. **Build the lens once.** `orbitTable` tabulates inverse radius `u = Rs / r` across impact parameter and angle. The integration uses two half updates of the derivative around one position update, with four substeps per angular row. The 2048 × 256 two-channel table stores the orbit and a deflection value for escaping rays. Rebuild it when the graphics context returns.
+2. **Construct the view.** Center coordinates in units of viewport height. Rotate the image plane, account for disk inclination and derive the impact parameter from distance to the center divided by scale. Guard normalization at the center and grazing angles. Verify a circular shadow in both wide and narrow frames.
+3. **Separate light sources.** In the shader's units, the critical impact parameter is about 2.598. Outside it, deflect the star field using the table. Inside it, start with a dark background. Evaluate up to three disk crossings back to front, separated by π in orbit angle. Composite each sampled plasma color with its opacity. This creates the secondary arc.
+4. **Animate the material.** `plasma` varies angular speed with radius, layers coarse and fine noise and biases apparent brightness across the disk. Drag changes orientation. A stationary hold raises pressure and accumulated energy. These are artistic controls over a rendering approximation.
+5. **Keep the edge readable.** Scale the thin ring's minimum width with pixel size. Inspect the unblurred render, the bright regions and each glow buffer independently. If the center washes out, reduce the broad contribution before sharpening the ring.
+
+### Shared light and detail passes
+
+The main pass packs positive radiance with `c / (1 + c)`. The composition shader reconstructs it with a guarded denominator. The blur shader thresholds the first pass and samples along one axis at a time. The targets at one third and one tenth of the main dimensions separate near and far glow. Combine them before the final display mapping.
+
+For a cloud scene, first render the expensive volume into a smaller target. Accumulate light front to back, attenuating later samples by the remaining transmission. Keep fine stars sharp in the final pass. For a planet scene, compare screen-space rock centers against the shader's projected planet after orbit, tilt and zoom. A discrepancy there makes a visually correct fragment impossible to grab.
+
+## Combine techniques
+
+Start with one scene, one camera and one owner for each gesture. Add a second technique only when it supports the subject. These are design examples for new work.
+
+| Brief | Start with | Add | Failure to check |
+| --- | --- | --- | --- |
+| A clockwork eclipse | Mechanical window and moving iris | Event Horizon rendered into a texture behind the aperture | The iris must occlude the sky. Composite the sky glow before the foreground blades. |
+| An illustrated harbor with lanterns | Illustrated title and clipped viewport | Paper Kyoto's hit testing and water rings | Subtract the viewport offset before casting rays. Clicking the printed title must leave the water still. |
+| A liquid studio mark above a nebula | Mercury's glyph mask and spring motion | Stellar Nursery's cloud field at lower resolution | Keep the glyph coordinates independent of background drift. Check the smallest letter at the brightest point in the cloud. |
+
+For a new direction, describe the effect in terms of **shape, material, movement and response**. For example, a frosted window needs a sharp underlying scene, a blurred version and a fading mask painted by touch. Test the mask on a simple pattern before adding scenery. Reuse the input and export checks below even if the renderer changes.
+
+## Input and embedding
+
+### Map the pointer to the displayed scene
+
+Use the actual canvas bounds after layout. If the scene occupies only part of a canvas, use the visible subrectangle for that scene. CSS coordinates stay independent of device pixel ratio.
+
+```js
+function pointerPosition(event, canvas) {
+  const r = canvas.getBoundingClientRect()
+  if (!r.width || !r.height) return null
+  const x = (event.clientX - r.left) / r.width
+  const y = (event.clientY - r.top) / r.height
+  return {
+    uv: [x, 1 - y],
+    ndc: [2 * x - 1, 1 - 2 * y],
+    cosmic: [(x - 0.5) * r.width / r.height, 0.5 - y]
+  }
+}
+```
+
+Use normalized device coordinates for a Three.js ray. Cosmic Rift centers the origin and measures distances in viewport heights. Mercury Typography uses **half** the height as its unit, so multiply both `cosmic` coordinates by two for that convention. At the center, both `ndc` and `cosmic` should be (0, 0), and `uv` should be (0.5, 0.5). A circular brush should stay circular near either end of a wide card.
+
+### Distinguish intent
+
+1. On pointer down, remember the pointer ID, start time, position and target. Capture the pointer for a drag. Provide immediate local feedback even if a hold threshold has yet to pass.
+2. Track the largest excursion from the starting point. Cancel a pending tap or hold when the gesture becomes a drag. A second finger changes the gesture to a pinch. Anchor zoom to the initial gap and guard against division by zero.
+3. On release, apply one action. A cancelled pointer, lost capture or window blur must clear held objects and pending timers without committing a tap. Make cleanup safe to call twice.
+4. Keep page scrolling available outside the interaction surface. Support touch without hover. Provide a keyboard route to important controls, a visible focus indicator, an accessible description and a meaningful still for reduced motion.
+
+### Deliver the right artifact
+
+| Destination | Deliver | Verify |
+| --- | --- | --- |
+| Offline | One HTML file with its resources inline | Open using `file://` with networking disabled. Test any fonts or image decodes before the first capture. |
+| Website | A hosted HTML file in a titled iframe, or the [Mercury embed](README.md#customize-mercury-typography) | Use the [gallery ratios](README.md#use-a-card). Test on the receiving page with its real styles and embedding permissions. |
+| GitHub README | A preview image linked to the live scene | Test the image, destination link and fallback separately. GitHub does not execute the card script in Markdown. |
+
+The [Mercury loader](docs/mercury.js) resolves the scene relative to its own script URL. It passes text and finish through query parameters and sends embedded logo data to the frame after load. The copied code depends on the hosted script and frame. Use a customized HTML download for offline delivery. A transparent logo still needs pointer input. Check for a covering element, `inert` or `pointer-events: none` if the standalone version works but the embed is silent.
+
+## Performance and recovery
+
+These are implementation choices in this repository. Measure the new scene on its target hardware before promising a frame rate.
+
+| Example | Budget strategy | What to measure first |
+| --- | --- | --- |
+| Mechanical | The live width cap is 1440 px. Sustained pressure can reduce resolution to 70% per dimension. Export uses a separate path. | Shadow, reflection, multisampling and blur passes separately. |
+| Illustrated | Cache stationery, index meshes and redraw the window. The first two families target 60 FPS standalone with WebGL and 30 FPS embedded or in software. | Compare software fill cost with WebGL drawing time at the same display size. |
+| Mercury | The droplet renderer can switch from 60 to 30 FPS and retry while preserving the render target. | Particle count, active density volume, mesh rebuilding and texture mipmaps. |
+| Paper Kyoto | The renderer caps pixel ratio at 1.66 and uses a pixel budget near 1.28 million. Several scenes batch repeated objects and throttle reflection updates. | Instance uploads, shadow refresh, reflection pass and transparent overdraw. |
+| Cosmic Rift | The main scale starts from the minimum of device ratio, 2 and the scale for 1.56 million pixels. Adaptive quality scales that result. | Volume sampling, full-screen passes and the two glow sizes. Test orientation changes. |
+
+- Use elapsed time with bounded steps. For damped tracking, use a blend weight such as `1 - exp(-rate * dt)` with seconds as the unit. Suspend hidden tabs and offscreen work. Reset elapsed-time bookkeeping on resume.
+- Reuse buffers and targets until size changes. Dispose superseded textures, framebuffers and scene resources. Keep synchronous pixel reads out of the normal frame path. Adjust quality after sustained pressure and allow recovery.
+- A lost graphics context invalidates GPU resources. Stop drawing, show a useful still or recovery message and rebuild on restoration. Demo 2 has a software renderer. Demo 5 includes a WebP fallback. For a new card, decide what users without WebGL will see before launch.
+
+## Capture and publish
+
+### Looping cards
+
+Mechanical and Illustrated expose `window.renderAt(seconds)`. Open the standalone file, call `window.renderAt(4)` to hold a frame and reload to resume normal playback. For a 16-second loop at 30 FPS capture 480 frames at `i / 30` seconds for `i = 0…479`. Compare 0 and 16 separately. Including both endpoints in the export introduces a pause.
+
+Check 0, 4, 8 and 12 seconds for clipping and composition. Inspect frame 479 → 0 → 1 at playback speed for a velocity jump. Confirm a fixed title stays fixed. Lock viewport, pixel ratio, fonts and any random seeds before comparing captures.
+
+### Interactive cards
+
+Mercury, Paper Kyoto and Cosmic Rift respond to input and have no common fixed-loop capture API. Reset the scene, wait for assets and record a timed sequence of normalized gestures. Allow the scene to settle or build a deliberate return to the opening state. If the interaction changes the scene permanently, a short demonstration with a deliberate cut or a still may be clearer.
+
+For an animated README preview, encode an animated WebP or use AVIF with a WebP fallback. Inspect decoded frames, duration, file size, colors and corner alpha. Test real playback on desktop and mobile. A light rectangle around a rounded card usually means the export lost transparency. The shared [project cover](README.md) has its own timeline, separate from individual scene loops.
+
+## Repository layout
+
+| Source folder | Published mirror | Gallery route |
+| --- | --- | --- |
+| [Demo 1](Demo%201) | [docs/demos](docs/demos) | `#demo1` |
+| [Demo 2](Demo%202) | [docs/demo2](docs/demo2) | `#demo2` |
+| [Demo 3](Demo%203) | [docs/demo3](docs/demo3) | `#demo3` |
+| [Demo 4](Demo%204) | [docs/demo4](docs/demo4) | `#demo4` |
+| [Demo 5](Demo%205) | [docs/demo5](docs/demo5) | `#demo5` |
+
+- Edit the standalone source and mirror the same card into its published folder. Preserve existing paths, especially `docs/demos/`. Exclude Demo 2's local comparison index from the card count.
+- [index.html](docs/index.html) supplies collection links, cover images and `data-path` values. [gallery.js](docs/gallery.js) supplies ordered slugs, titles and control hints. [gallery.css](docs/gallery.css) sets the stage ratios, breakpoints and fullscreen rules.
+- For a new card, add its matching `docs/covers/<slug>.webp`, register it in the collection and test `#demoN/<slug>`, open, download and navigation. The collection route opens its first item. When extending the collection, update the catalog and source guide together.
+- The gallery replaces the selected demo iframe on navigation. The header has its own persistent Mercury frame. Route pause, restart, finish and capture messages to the selected frame. Check sender, expected origin and message shape before accepting cross-window data. A header gesture must leave the open demo unchanged unless the user activates Home.
+
+## Verification
+
+| Check | Pass condition |
+| --- | --- |
+| Fresh load | A complete first frame appears at desktop and phone sizes. The offline file has no missing dependencies or script errors. |
+| Motion | A loop wraps smoothly, or an interactive gesture changes the intended target and recovers. Resize, pause, reset and tab switching leave a stable state. |
+| Input | Test mouse, touch, keyboard, a cancelled drag and a second pointer. Verify direct opening and embedded playback. Distinguish emulated input from physical-device testing. |
+| Accessibility | Check reduced motion, a meaningful accessible name, visible keyboard focus and an understandable unsupported-graphics state. |
+| Delivery | Verify the downloaded file, published mirror, README preview, links and any requested transparent export. Report measured results and untested cases separately. |
+
+### Attribution
+
+Mechanical takes inspiration from [MindDock's off-axis demo](https://github.com/MindDock/off-axis-demo). Retain the bundled Three.js license when reusing Paper Kyoto code. Check [credits](README.md#credits-and-attribution) and the [repository license](LICENSE) before redistributing. Track third-party code and assets separately.

@@ -10,29 +10,95 @@
 
 25 animated cards for profiles, portfolios and websites. Each card runs offline from a single HTML file and needs no camera access. Demos 1 and 2 loop every 16 seconds. Demos 3, 4 and 5 respond to mouse and touch.
 
-**[Browse the gallery](https://mtsk-studio.github.io/profile-cards/)** · [Create an off-axis scene](AI-PROMPT.md) · [Rendering techniques](TECHNIQUES.md)
+**[Browse the gallery](https://mtsk-studio.github.io/profile-cards/)** · [Create with AI](#create-with-ai) · [Card catalog](#card-catalog) · [Use a card](#use-a-card) · [Techniques](TECHNIQUES.md)
 
-## [Demo 1 · Mechanical](https://mtsk-studio.github.io/profile-cards/#demo1)
+[![Gyro Bloom](docs/covers/gyro-bloom.webp)](https://mtsk-studio.github.io/profile-cards/#demo1/gyro-bloom) | [![Meridian Drift](docs/covers/meridian-drift.webp)](https://mtsk-studio.github.io/profile-cards/#demo2/meridian-drift) | [![Mercury Typography](docs/covers/01-mercury-typography.webp)](https://mtsk-studio.github.io/profile-cards/#demo3) | [![Kyoto After Rain](docs/covers/01-kyoto-after-rain.webp)](https://mtsk-studio.github.io/profile-cards/#demo4) | [![Event Horizon](docs/covers/01-event-horizon.webp)](https://mtsk-studio.github.io/profile-cards/#demo5)
+:---: | :---: | :---: | :---: | :---:
+Mechanical | Illustrated | Mercury | Paper Kyoto | Cosmic Rift
 
-| Source | Inside the chamber |
-| --- | --- |
-| [Monolith Relay](Demo%201/monolith-relay.html) | Chrome blades surround a luminous glass core. |
-| [Gyro Bloom](Demo%201/gyro-bloom.html) | A mechanical lotus opens around a sapphire crystal. |
-| [Astra Axis](Demo%201/astra-axis.html) | Nested metal rings turn around a central gyroscope. |
-| [Tesseract Forge · Blue Grid](Demo%201/tesseract-forge-blue.html) | Machined cube frames rotate around a faceted core. |
-| [Helix Drive](Demo%201/helix-drive.html) | Twin helical blades spin inside a braced housing. |
+## Create with AI
 
-## [Demo 2 · Illustrated](https://mtsk-studio.github.io/profile-cards/#demo2)
+Use the **copy button** at the top right of the block and paste it into your coding assistant. The prompt asks the assistant to review the project and wait for your choice of a demo or custom idea. [See example replies and offline instructions](AI-PROMPT.md#after-the-assistant-asks).
 
-| Source | Through the window |
-| --- | --- |
-| [Meridian Drift](Demo%202/meridian-drift.html) | Two airships pass above distant mountain ridges. |
-| [Bathyal Echo](Demo%202/bathyal-echo.html) | A research submersible explores an ocean trench. |
-| [Copper Transit](Demo%202/copper-transit.html) | A streamlined locomotive crosses a canyon. |
-| [Aster Archive](Demo%202/aster-archive.html) | An orbital observatory passes a ringed planet. |
-| [Tidal Courier](Demo%202/tidal-courier.html) | A sailing vessel passes a lighthouse on a rocky coast. |
+```text
+Help me design and build an original animated profile card.
 
-## [Demo 3 · Mercury](https://mtsk-studio.github.io/profile-cards/#demo3)
+1. Research before designing. Inspect https://github.com/mtsk-studio/profile-cards
+or the attached checkout. Read README.md and TECHNIQUES.md, survey all five
+Demo folders and compare one HTML example per family. The guide is at
+https://github.com/mtsk-studio/profile-cards/blob/main/TECHNIQUES.md
+Preview https://mtsk-studio.github.io/profile-cards/ if you can.
+If you cannot access the source, say so and ask for the guide and a sample
+with my choice. Never claim to have inspected or run files you cannot access.
+
+2. In your first reply, briefly explain what you found and ask me
+“Which direction would you like for your card?”
+1 — Mechanical. A moving 3D machine inside a fixed window, like Gyro Bloom.
+2 — Illustrated. A printed title beside a moving world, like Meridian Drift.
+3 — Mercury. Liquid metal that reacts to touch, text or a logo.
+4 — Paper Kyoto. Layered paper scenery with objects you can interact with.
+5 — Cosmic Rift. Space, light and gravity, like Event Horizon.
+6 — Something else. A new direction or a mix of demos.
+
+Invite me to answer with a number or my own idea. Ask for any missing
+subject, exact wording or logo, intended use and desired interaction.
+Accept a short answer. Reuse details I already gave you. STOP and wait
+for my choice before writing code or choosing a style for me.
+
+3. After I answer, inspect the closest card in detail if available.
+Explain which technique you will reuse and what will be original.
+For a hybrid, choose one main scene and explain how the second effect fits.
+Use sensible defaults for unspecified details. Build the complete card.
+
+Compose a clear focal point, supporting depth and a readable first frame.
+Give each movement a purpose. Keep text crisp and preserve my exact wording.
+Use the source to choose a rendering approach. Mechanical uses a fixed
+aperture. Illustrated clips motion beside fixed copy. Mercury uses a
+responsive surface. Paper Kyoto uses layered geometry and object picking.
+Cosmic Rift combines procedural shaders with light and depth effects.
+For loops, keep the seam continuous and expose renderAt(seconds). For
+interactive scenes, give immediate feedback, support mouse and touch,
+handle cancellation and provide pause and reset. Do not force a loop.
+
+Default to one offline HTML file with inline CSS, JavaScript and assets.
+Use original or authorized material and retain required credits. Respect
+reduced motion, provide an accessible description and a useful fallback,
+and pause offscreen work. Avoid camera access and network dependencies.
+For a website, also give embed instructions. For a GitHub README, provide
+a linked image preview since inline scripts will not run there.
+
+Test desktop and phone layouts, resizing, readability, motion and the
+chosen controls. Check the loop seam or the full gesture and recovery.
+Fix failures and retest. Deliver the file or complete runnable source,
+usage instructions and actual test results. If tools are unavailable,
+give precise reproduction or export steps and identify unverified checks.
+```
+
+## Card catalog
+
+Select a demo heading to try it live. Each card name links to its standalone HTML source. The [techniques guide](TECHNIQUES.md) maps every card to the functions behind it.
+
+### [Demo 1 · Mechanical](https://mtsk-studio.github.io/profile-cards/#demo1)
+
+| No. | Standalone HTML | Inside the chamber |
+| --- | --- | --- |
+| 01 | [Monolith Relay](Demo%201/monolith-relay.html) | Chrome blades surround a luminous glass core. |
+| 02 | [Gyro Bloom](Demo%201/gyro-bloom.html) | A mechanical lotus opens around a sapphire crystal. |
+| 03 | [Astra Axis](Demo%201/astra-axis.html) | Nested metal rings turn around a central gyroscope. |
+| 04 | [Tesseract Forge · Blue Grid](Demo%201/tesseract-forge-blue.html) | Machined cube frames rotate around a faceted core. |
+| 05 | [Helix Drive](Demo%201/helix-drive.html) | Twin helical blades spin inside a braced housing. |
+
+### [Demo 2 · Illustrated](https://mtsk-studio.github.io/profile-cards/#demo2)
+
+| No. | Standalone HTML | Through the window |
+| --- | --- | --- |
+| 01 | [Meridian Drift](Demo%202/meridian-drift.html) | Two airships pass above distant mountain ridges. |
+| 02 | [Bathyal Echo](Demo%202/bathyal-echo.html) | A research submersible explores an ocean trench. |
+| 03 | [Copper Transit](Demo%202/copper-transit.html) | A streamlined locomotive crosses a canyon. |
+| 04 | [Aster Archive](Demo%202/aster-archive.html) | An orbital observatory passes a ringed planet. |
+| 05 | [Tidal Courier](Demo%202/tidal-courier.html) | A sailing vessel passes a lighthouse on a rocky coast. |
+
+### [Demo 3 · Mercury](https://mtsk-studio.github.io/profile-cards/#demo3)
 
 Tap the corner dot to cycle between silver, gold and rose copper.
 
@@ -44,7 +110,7 @@ Tap the corner dot to cycle between silver, gold and rose copper.
 | 04 | [Ferrofluid](Demo%203/04-ferrofluid.html) | Guide the magnetic peaks. Hold to lift them and pinch or scroll to change their spacing. |
 | 05 | [Mercury Rain](Demo%203/05-mercury-rain.html) | Drag one drop through the rain until it grows heavy enough to fall. |
 
-## [Demo 4 · Paper Kyoto](https://mtsk-studio.github.io/profile-cards/#demo4)
+### [Demo 4 · Paper Kyoto](https://mtsk-studio.github.io/profile-cards/#demo4)
 
 Move your pointer or drag to look between the paper layers. Pinch or scroll to change the depth.
 
@@ -56,7 +122,7 @@ Move your pointer or drag to look between the paper layers. Pinch or scroll to c
 | 04 | [The Origami Sky](Demo%204/04-the-origami-sky.html) | Drag the sun to change the light. Tap a crane to unfold it, then tap again to refold. Pinch or scroll to spread the layers. |
 | 05 | [Lanterns of the Floating City](Demo%204/05-lanterns-of-the-floating-city.html) | Tap the sky for fireworks or the water for a boat. Drag a lantern, or hold in the sky to grow and release one. |
 
-## [Demo 5 · Cosmic Rift](https://mtsk-studio.github.io/profile-cards/#demo5)
+### [Demo 5 · Cosmic Rift](https://mtsk-studio.github.io/profile-cards/#demo5)
 
 Pinch or scroll to zoom. In a standalone card, press **Space** to pause or resume and **R** to reset the scene.
 
@@ -72,7 +138,7 @@ Pinch or scroll to zoom. In a standalone card, press **Space** to pause or resum
 
 - **Offline** — Choose a card in the gallery and select **Download card**. Open the file directly in a browser. Demos 1, 3, 4 and 5 require WebGL 2 for animation. Cosmic Rift shows a still image when WebGL 2 is unavailable. Demo 2 has a software fallback and a [local comparison page](Demo%202/index.html).
 - **Website** — Embed the standalone HTML file in an iframe. Use the aspect ratios below to match the gallery.
-- **GitHub README** — Link an image to the live card. GitHub displays [exported previews](TECHNIQUES.md#5-animated-portfolio-cards) and does not run the embedded JavaScript.
+- **GitHub README** — Link an image to the live card. GitHub displays [exported previews](TECHNIQUES.md#capture-and-publish) and does not run the embedded JavaScript.
 
 | Collection | Over 820 px | 561–820 px | Up to 560 px |
 | --- | --- | --- | --- |
