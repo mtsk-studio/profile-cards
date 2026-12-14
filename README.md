@@ -8,7 +8,7 @@
 </picture>
 </a>
 
-20 animated cards for profiles, portfolios and websites. Each card runs offline from a single HTML file and needs no camera access. Demos 1 and 2 loop every 16 seconds. Demos 3 and 4 respond to mouse and touch.
+25 animated cards for profiles, portfolios and websites. Each card runs offline from a single HTML file and needs no camera access. Demos 1 and 2 loop every 16 seconds. Demos 3, 4 and 5 respond to mouse and touch.
 
 **[Browse the gallery](https://mtsk-studio.github.io/profile-cards/)** · [Create an off-axis scene](AI-PROMPT.md) · [Rendering techniques](TECHNIQUES.md)
 
@@ -56,11 +56,30 @@ Move your pointer or drag to look between the paper layers. Pinch or scroll to c
 | 04 | [The Origami Sky](Demo%204/04-the-origami-sky.html) | Drag the sun to change the light. Tap a crane to unfold it, then tap again to refold. Pinch or scroll to spread the layers. |
 | 05 | [Lanterns of the Floating City](Demo%204/05-lanterns-of-the-floating-city.html) | Tap the sky for fireworks or the water for a boat. Drag a lantern, or hold in the sky to grow and release one. |
 
+## [Demo 5 · Cosmic Rift](https://mtsk-studio.github.io/profile-cards/#demo5)
+
+Pinch or scroll to zoom. In a standalone card, press **Space** to pause or resume and **R** to reset the scene.
+
+| No. | Standalone HTML | Interaction |
+| --- | --- | --- |
+| 01 | [Event Horizon](Demo%205/01-event-horizon.html) | Drag to orbit the black hole. Press and hold to intensify its gravity. |
+| 02 | [Planetfall](Demo%205/02-planetfall.html) | Drag the planet to turn it. Hold the crust to break off a piece, then drag it into space. |
+| 03 | [Stellar Nursery](Demo%205/03-stellar-nursery.html) | Sweep through the dust. Hold to gather gas, then release to ignite a star. |
+| 04 | [The Rift](Demo%205/04-the-rift.html) | Pull the edges apart or draw a tear. Hold inside the opening to cross into the other universe. |
+| 05 | [Orbital Silence](Demo%205/05-orbital-silence.html) | Drag to orbit and tilt the rings. Catch a fragment and fling it, or zoom in to skim the ice. |
+
 ## Use a card
 
-- **Offline** — Choose a card in the gallery and select **Download card**. Open the file directly in a browser. Demos 1, 3 and 4 require WebGL 2. Demo 2 has a software fallback and a [local comparison page](Demo%202/index.html).
-- **Website** — Embed the standalone file in an iframe. Use a 1440 × 370 ratio for Demos 1 and 2. Mercury uses a 3.5:1 frame on desktop and a 2.3:1 frame on small screens. Paper Kyoto uses 2.56:1 on desktop, 1.8:1 on tablets and 1.19:1 on phones.
+- **Offline** — Choose a card in the gallery and select **Download card**. Open the file directly in a browser. Demos 1, 3, 4 and 5 require WebGL 2 for animation. Cosmic Rift shows a still image when WebGL 2 is unavailable. Demo 2 has a software fallback and a [local comparison page](Demo%202/index.html).
+- **Website** — Embed the standalone HTML file in an iframe. Use the aspect ratios below to match the gallery.
 - **GitHub README** — Link an image to the live card. GitHub displays [exported previews](TECHNIQUES.md#5-animated-portfolio-cards) and does not run the embedded JavaScript.
+
+| Collection | Over 820 px | 561–820 px | Up to 560 px |
+| --- | --- | --- | --- |
+| Mechanical and Illustrated | 1440:370 | 1440:370 | 1440:370 |
+| Mercury | 3.5:1 | 2.3:1 up to 730 px, then 3.5:1 | 2.3:1 |
+| Paper Kyoto | 2.56:1 | 1.8:1 | 1.19:1 |
+| Cosmic Rift | 2.38:1 | 1.8:1 | 1.16:1 |
 
 ### Customize Mercury Typography
 

@@ -30,6 +30,13 @@ const cards = {
     ['03-sakura-in-the-wind', 'Sakura in the Wind', 'Sweep through the branches to shake petals loose. Stir the fallen petals or tap the pond to call the koi.'],
     ['04-the-origami-sky', 'The Origami Sky', 'Drag the sun to change the light. Tap a crane to unfold it, then tap again to refold. Pinch or scroll to spread the layers.'],
     ['05-lanterns-of-the-floating-city', 'Lanterns of the Floating City', 'Tap the sky for fireworks or the water for a boat. Drag a lantern, or hold in the sky to grow and release one.']
+  ],
+  demo5: [
+    ['01-event-horizon', 'Event Horizon', 'Drag to orbit the black hole. Press and hold to intensify its gravity.'],
+    ['02-planetfall', 'Planetfall', 'Drag the planet to turn it. Hold the crust to break off a piece, then drag it into space.'],
+    ['03-stellar-nursery', 'Stellar Nursery', 'Sweep through the dust. Hold to gather gas, then release to ignite a star.'],
+    ['04-the-rift', 'The Rift', 'Pull the edges apart or draw a tear. Hold inside the opening to cross into the other universe.'],
+    ['05-orbital-silence', 'Orbital Silence', 'Drag to orbit and tilt the rings. Catch a fragment and fling it, or zoom in to skim the ice.']
   ]
 };
 
@@ -247,7 +254,7 @@ function buildList(group) {
     art.src = 'covers/' + slug + '.webp';
     art.alt = '';
     art.width = 600;
-    art.height = active === 'demo4' ? 234 : active === 'demo3' ? 171 : 154;
+    art.height = ({demo3:171, demo4:234, demo5:252})[active] || 154;
     const label = document.createElement('span');
     const order = document.createElement('b');
     order.textContent = two(i+1);
