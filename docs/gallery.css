@@ -14,10 +14,11 @@ svg:not([fill]){width:20px;height:20px;stroke:currentColor;stroke-width:1.7;stro
 .strip,.row,nav,.brand,.repo,.back,.controls,.controls>*{display:flex;align-items:center}
 .strip,.row{justify-content:space-between}
 .strip{min-height:73px;gap:18px}
-.brand{gap:11px;font-size:19px;letter-spacing:-.045em;font-weight:660}
-.brand-logo{width:34px;aspect-ratio:1;overflow:hidden;display:grid;place-content:center;background:center/contain no-repeat url(studio-silver.png);pointer-events:none}
+.brand{position:relative;gap:11px;font-size:19px;letter-spacing:-.045em;font-weight:660}
+.brand a::before{content:"";position:absolute;inset:0}
+.brand-logo{width:34px;aspect-ratio:1;overflow:hidden;display:grid;place-content:center;background:center/contain no-repeat url(studio-silver.png)}
 .brand-logo mercury-card{visibility:hidden;color-scheme:normal;width:350px;transform:scale(.5)}
-.brand-logo.live{background-image:none}
+.brand-logo.live{position:relative;z-index:1;background-image:none}
 .brand-logo.live mercury-card{visibility:visible}
 nav{gap:6px;flex-wrap:wrap;justify-content:center}
 nav a,.repo,.back{font-size:14px;color:var(--muted);font-weight:530}

@@ -250,20 +250,45 @@ function buildList(group) {
   });
 }
 
-// Use the original PNG as a Mercury data URL and keep a silver still while a demo owns WebGL.
+// Leave Mercury's own hover, pointer capture and scatter handlers intact.
 const brandLogo = $('.brand-logo');
-const brandCard = $('#brandEmbed').content.querySelector('mercury-card');
-function showBrand() {
-  if (!brandCard.hasAttribute('logo') || active !== 'home' || brandCard.isConnected) return;
-  brandLogo.append(brandCard);
-  const embed = brandCard.querySelector('iframe');
-  if (!embed) return;
-  embed.onload = () => {
+const homeLink = $('.brand a');
+let homeTimer;
+function bindLogoLink(canvas) {
+  let tap;
+  canvas.addEventListener('pointerdown', e => {
+    const secondTap = !!homeTimer;
+    clearTimeout(homeTimer);
+    homeTimer = null;
+    tap = !secondTap && e.isPrimary && e.button === 0 ? e : null;
+  });
+  canvas.addEventListener('pointermove', e => {
+    if (tap && Math.hypot(e.screenX - tap.screenX, e.screenY - tap.screenY) > 5) tap = null;
+  });
+  canvas.addEventListener('pointercancel', () => { tap = null; });
+  canvas.addEventListener('pointerup', e => {
+    if (tap?.pointerId !== e.pointerId) return;
+    tap = null;
+    // Mercury uses a 330 ms double-tap window. Only a single tap should navigate.
+    homeTimer = setTimeout(() => {
+      homeTimer = null;
+      homeLink.click();
+    }, 340);
+  });
+}
+
+function mountBrand(source) {
+  const card = $('#brandEmbed').content.querySelector('mercury-card');
+  card.setAttribute('logo', source);
+  brandLogo.append(card);
+  const embed = card.querySelector('iframe');
+  embed.addEventListener('load', () => {
     const canvas = embed.contentDocument?.querySelector('canvas');
     if (!canvas) return;
+    bindLogoLink(canvas);
     brandLogo.classList.add('live');
     canvas.addEventListener('webglcontextlost', () => brandLogo.classList.remove('live'));
-  };
+  });
 }
 if (customElements.get('mercury-card')) {
   fetch('studio.png').then(response => {
@@ -271,15 +296,14 @@ if (customElements.get('mercury-card')) {
     return response.blob();
   }).then(blob => {
     const reader = new FileReader();
-    reader.onload = () => {
-      brandCard.setAttribute('logo', reader.result);
-      showBrand();
-    };
+    reader.onload = () => mountBrand(reader.result);
     reader.readAsDataURL(blob);
   }).catch(() => { /* Keep the silver still. */ });
 }
 
 function route() {
+  clearTimeout(homeTimer);
+  homeTimer = null;
   if (dialog.open) dialog.close();
   if (pending) { clearTimeout(pending.timer); pending=null; notify(''); }
   const [id, slug] = location.hash.slice(1).split('/');
@@ -296,11 +320,8 @@ function route() {
     stage.replaceChildren();
     frame = null;
     active = 'home';
-    showBrand();
     document.title = 'Profile Cards · MTSK Studio';
   } else {
-    brandCard.remove();
-    brandLogo.classList.remove('live');
     if (id !== active) {
       active = id;
       $('#viewer').dataset.group = active;
@@ -329,7 +350,7 @@ function route() {
       frame.title = title;
       frame.src = src;
       frame.addEventListener('load', () => send('sync'));
-      // One document owns the live GPU context. All other cards are stills.
+      // Only replace the selected demo. The header keeps its own Mercury frame.
       stage.replaceChildren(frame);
     }
     announcePause();
