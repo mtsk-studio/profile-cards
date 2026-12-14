@@ -17,7 +17,7 @@
 <body>
 <main aria-label="MTSK Studio profile card">
   <canvas id="card" width="1440" height="370" role="img" aria-label="Aster Archive. A detailed orbital observatory above a ringed planet. MTSK Studio, aerial survey plate 08.">Aster Archive by MTSK Studio.</canvas>
-  <a href="https://github.com/mtsk-studio" aria-label="MTSK Studio on GitHub"></a>
+  <a target="_blank" rel="noopener" href="https://github.com/mtsk-studio" aria-label="MTSK Studio on GitHub"></a>
 </main>
 <script>
 (() => {
@@ -450,7 +450,7 @@
   // Keep original geometry, artwork, and deterministic 1440 x 370 exports.
 
   let frame=0,held=false,visible=true,last=-Infinity;
-  const start=performance.now();
+  let start=performance.now();
   // Use a stable deadline on high-refresh displays. Drop missed slots,
   // never render a backlog. Keep simultaneous gallery cards at 30 Hz.
   const peak = window.self === window.top && gl ? 60 : 30;
@@ -488,6 +488,29 @@
     if(!Number.isFinite(seconds))throw new TypeError('renderAt expects seconds as a finite number');
     held=true;stop();paint(seconds);return card;
   };
+
+  // The parent gallery may pause or restart the loop without recreating WebGL.
+  let pausedAt = null;
+  window.addEventListener('message', event => {
+    const data = event.data;
+    if (event.source !== parent || parent === window || data?.channel !== 'dimensional') return;
+    const now = performance.now();
+    if (data.action === 'restart') {
+      start = now;
+      pausedAt = null;
+    }
+    if (data.paused) {
+      if (pausedAt === null) {
+        pausedAt = now;
+        window.renderAt((now - start) / 1000);
+      }
+    } else {
+      if (pausedAt !== null) start += now - pausedAt;
+      pausedAt = null;
+      held = false;
+      resume();
+    }
+  });
   new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;if(visible)resume();else stop();}).observe(card);
   document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();else resume();});
   paint(0);resume();

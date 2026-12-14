@@ -1,1 +1,46 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><title>Meridian collection — MTSK Studio</title><style>body{background:#202324;color:#eee;font:15px system-ui;margin:30px auto;max-width:1180px;padding:0 20px}h1{font-size:24px}h2{font-size:16px;font-weight:500;margin:25px 0 8px}iframe{display:block;width:100%;aspect-ratio:1440/370;border:0;overflow:hidden}</style><h1>Meridian collection</h1><h2>Meridian Drift — original Astra</h2><div class="local-scene" data-title="Meridian Drift — original Astra" data-src="meridian-drift.html" style="width:100%;aspect-ratio:1440/370"></div><h2>Bathyal Echo</h2><div class="local-scene" data-title="Bathyal Echo" data-src="bathyal-echo.html" style="width:100%;aspect-ratio:1440/370"></div><h2>Copper Transit</h2><div class="local-scene" data-title="Copper Transit" data-src="copper-transit.html" style="width:100%;aspect-ratio:1440/370"></div><h2>Aster Archive</h2><div class="local-scene" data-title="Aster Archive" data-src="aster-archive.html" style="width:100%;aspect-ratio:1440/370"></div><h2>Tidal Courier</h2><div class="local-scene" data-title="Tidal Courier" data-src="tidal-courier.html" style="width:100%;aspect-ratio:1440/370"></div><script>const slots=[...document.querySelectorAll(".local-scene")];let observer;function watch(){observer?.disconnect();if(document.hidden)return;observer=new IntersectionObserver(entries=>{for(const e of entries){const d=e.target;if(e.isIntersecting&&!d.firstElementChild){const f=document.createElement("iframe");f.title=d.dataset.title;f.src=d.dataset.src;d.append(f)}else if(!e.isIntersecting)d.replaceChildren()}},{rootMargin:"120px 0px"});slots.forEach(s=>observer.observe(s))}document.addEventListener("visibilitychange",()=>{if(document.hidden){observer?.disconnect();slots.forEach(s=>s.replaceChildren())}else watch()});watch();</script>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Demo 2 · Illustrated cards · MTSK Studio</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0 auto;padding:0 4% 5%;max-width:1350px;background:#090c10;color:#f2f5f8;font:16px/1.5 system-ui,sans-serif}
+header,h2{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header{padding:18px 0;border-bottom:1px solid #ffffff20}
+h1{font-size:clamp(26px,4vw,44px);letter-spacing:-.045em;font-weight:600;margin:24px 0 10px}
+h1 span,h2 span{color:#9affdb}
+h2{font-size:clamp(17px,2vw,22px);font-weight:560;letter-spacing:-.025em;margin:32px 0 12px}
+h2 span{font:13px ui-monospace,monospace}a{margin-left:auto;font-size:14px;letter-spacing:0;color:#b5c0cf;text-decoration:none}
+a:hover,a:focus-visible{color:#9affdb;text-decoration:underline}
+iframe{display:block;border:0;width:100%;aspect-ratio:1440/370;border-radius:12px;background:#171c23}
+</style>
+</head>
+<body>
+<header><strong>MTSK Studio</strong><a href="https://mtsk-studio.github.io/dimensional-cards/#demo2">Open gallery ↗</a></header>
+<main>
+<h1><span>Demo 2</span> / Illustrated</h1>
+<section>
+  <h2><span>01</span>Meridian Drift<a href="meridian-drift.html" aria-label="Open Meridian Drift">Open ↗</a></h2>
+  <iframe title="Meridian Drift" src="meridian-drift.html" loading="lazy"></iframe>
+</section>
+<section>
+  <h2><span>02</span>Bathyal Echo<a href="bathyal-echo.html" aria-label="Open Bathyal Echo">Open ↗</a></h2>
+  <iframe title="Bathyal Echo" src="bathyal-echo.html" loading="lazy"></iframe>
+</section>
+<section>
+  <h2><span>03</span>Copper Transit<a href="copper-transit.html" aria-label="Open Copper Transit">Open ↗</a></h2>
+  <iframe title="Copper Transit" src="copper-transit.html" loading="lazy"></iframe>
+</section>
+<section>
+  <h2><span>04</span>Aster Archive<a href="aster-archive.html" aria-label="Open Aster Archive">Open ↗</a></h2>
+  <iframe title="Aster Archive" src="aster-archive.html" loading="lazy"></iframe>
+</section>
+<section>
+  <h2><span>05</span>Tidal Courier<a href="tidal-courier.html" aria-label="Open Tidal Courier">Open ↗</a></h2>
+  <iframe title="Tidal Courier" src="tidal-courier.html" loading="lazy"></iframe>
+</section>
+</main>
+</body>
+</html>

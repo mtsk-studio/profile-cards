@@ -1,6 +1,6 @@
 # Dimensional Cards
 
-<a href="https://github.com/mtsk-studio">
+<a href="https://mtsk-studio.github.io/dimensional-cards/">
 <picture>
   <source media="(max-width: 767px)" type="image/avif" srcset="https://raw.githubusercontent.com/mtsk-studio/mtsk-studio/main/assets/dimensional-cards-mobile.avif">
   <source type="image/avif" srcset="https://raw.githubusercontent.com/mtsk-studio/mtsk-studio/main/assets/dimensional-cards.avif">
@@ -8,11 +8,11 @@
 </picture>
 </a>
 
-Animated 3D cards for profiles, portfolios and websites. Each card is a standalone HTML file with a 16-second loop. The perspective moves automatically, with no webcam or external libraries.
+Fifteen animated 3D cards for profiles, portfolios and websites. Each card runs from one HTML file, with no external libraries or camera access. Demos 1 and 2 loop every 16 seconds. Demo 3 responds to your mouse or touch.
 
-**[Preview the cards](https://mtsk-studio.github.io/dimensional-cards/)** · [Create your own scene](AI-PROMPT.md) · [How the projection works](TECHNIQUES.md)
+**[Browse the gallery](https://mtsk-studio.github.io/dimensional-cards/)** · [Create an off-axis scene](AI-PROMPT.md) · [Rendering techniques](TECHNIQUES.md)
 
-## Demo 1 · Mechanical cards
+## [Demo 1 · Mechanical](https://mtsk-studio.github.io/dimensional-cards/#demo1)
 
 | Source | Inside the chamber |
 | --- | --- |
@@ -22,7 +22,7 @@ Animated 3D cards for profiles, portfolios and websites. Each card is a standalo
 | [Tesseract Forge · Blue Grid](Demo%201/tesseract-forge-blue.html) | Machined cube frames rotate around a faceted core. |
 | [Helix Drive](Demo%201/helix-drive.html) | Twin helical blades spin inside a braced housing. |
 
-## Demo 2 · Illustrated cards
+## [Demo 2 · Illustrated](https://mtsk-studio.github.io/dimensional-cards/#demo2)
 
 | Source | Through the window |
 | --- | --- |
@@ -32,11 +32,36 @@ Animated 3D cards for profiles, portfolios and websites. Each card is a standalo
 | [Aster Archive](Demo%202/aster-archive.html) | An orbital observatory passes a ringed planet. |
 | [Tidal Courier](Demo%202/tidal-courier.html) | A sailing vessel passes a lighthouse on a rocky coast. |
 
+## [Demo 3 · Mercury](https://mtsk-studio.github.io/dimensional-cards/#demo3)
+
+[![MTSK in liquid silver](docs/covers/01-mercury-typography-wide.webp)](https://mtsk-studio.github.io/dimensional-cards/#demo3)
+
+Tap the corner dot to cycle between silver, gold and rose copper.
+
+| No. | Standalone HTML | Interaction |
+| --- | --- | --- |
+| 01 | [Mercury Typography](Demo%203/01-mercury-typography.html) | Edit MTSK with the pencil. Drag through the letters or double-tap to scatter and reform the word. |
+| 02 | [Liquid Memory](Demo%203/02-liquid-memory.html) | Pull a drop apart, move the pieces and join them again. Pinch or scroll to resize the metal. |
+| 03 | [Living Mirror](Demo%203/03-living-mirror.html) | Tap for a ripple or hold to raise the surface. |
+| 04 | [Ferrofluid](Demo%203/04-ferrofluid.html) | Guide the magnetic peaks. Hold to lift them and pinch or scroll to change their spacing. |
+| 05 | [Mercury Rain](Demo%203/05-mercury-rain.html) | Drag one drop through the rain until it grows heavy enough to fall. |
+
 ## Use a card
 
-- **Locally** — Download a card’s HTML file and open it in a browser. Demo 1 requires WebGL 2. Demo 2 includes a software fallback and a [comparison page](Demo%202/index.html).
-- **On a website** — Embed the HTML in an iframe with a 1440 × 370 aspect ratio. Embedded cards target 30 FPS and pause when hidden or off screen.
-- **In a GitHub README** — [Export an animated image](TECHNIQUES.md#5-animated-portfolio-cards). The preview above uses AVIF with a WebP fallback.
+- **Offline** — Choose a card in the gallery and select **Download HTML**. Open the file directly in a browser. Demos 1 and 3 require WebGL 2. Demo 2 has a software fallback and a [local comparison page](Demo%202/index.html).
+- **Website** — Embed the standalone file in an iframe. Use a 1440 × 370 ratio for Demos 1 and 2. Mercury uses a 3.5:1 frame on desktop and a 2.3:1 frame on small screens.
+- **GitHub README** — Link an image to the live card. GitHub displays [exported previews](TECHNIQUES.md#5-animated-portfolio-cards) and does not run the embedded JavaScript.
+
+For example, place this on a website to embed Mercury Typography.
+
+```html
+<iframe
+  title="Mercury Typography"
+  src="https://mtsk-studio.github.io/dimensional-cards/demo3/01-mercury-typography.html"
+  loading="lazy"
+  style="display:block;width:100%;aspect-ratio:3.5;border:0"
+></iframe>
+```
 
 ## Credits and attribution
 

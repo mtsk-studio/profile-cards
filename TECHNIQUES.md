@@ -4,7 +4,7 @@ This guide describes the approach used in the independent Dimensional Cards demo
 
 ## 1. Scene and projection
 
-The scenes use HTML and JavaScript to create and animate procedural 3D geometry, with GLSL shaders running through WebGL. The main advanced demos implement an asymmetric perspective matrix directly. Unlike a conventional centered camera orbit, the aperture stays fixed while the virtual eye moves.
+The first two collections use HTML and JavaScript to create and animate procedural 3D geometry, with GLSL shaders running through WebGL. The main advanced demos implement an asymmetric perspective matrix directly. Unlike a conventional centered camera orbit, the aperture stays fixed while the virtual eye moves.
 
 For a screen centered on the world origin at z = 0, half-width W, half-height H, eye position (ex, ey, d) with d > 0, and near plane n, the off-center frustum bounds are:
 
@@ -48,11 +48,18 @@ For new implementations:
 
 ### Playback and capture
 
-All ten cards use elapsed time and a 16-second loop. Standalone WebGL cards aim for 60 FPS. Embedded cards and software rendering aim for 30 FPS. The scheduler carries its next deadline across refreshes and skips missed slots. Sustained pressure lowers the target to 30 FPS. After 300 stable frames it can try a higher setting again.
+The ten cards in Demos 1 and 2 use elapsed time and a 16-second loop. Standalone WebGL cards aim for 60 FPS. Embedded cards and software rendering aim for 30 FPS. The scheduler carries its next deadline across refreshes and skips missed slots. Sustained pressure lowers the target to 30 FPS. After 300 stable frames it can try a higher setting again.
 
 - **Mechanical cards** reuse temporary matrices and index vertices by position, normal and finish to preserve hard edges. Live width is capped at 1440 pixels. Under sustained load the drawing buffer can shrink to 70% in each dimension. Capture bypasses this downscaling.
 - **Illustrated cards** draw the title and paper border once, then update only the moving window. WebGL caches vertex layouts when the browser supports them. A software rasterizer handles unavailable WebGL.
-- **Gallery** mounts nearby cards and releases distant iframes. Hidden documents stop rendering. Each card also checks its visibility independently.
+- **Mercury cards** use WebGL 2 with procedural studio lighting. Typography and Rain accumulate droplet density in a texture. Liquid Memory builds a surface mesh around volumes of metal. Living Mirror shades a changing field of surface normals, and Ferrofluid displaces a triangular mesh. Each file initializes just its own scene. Under sustained frame pressure it switches from a 60 FPS target to 30 FPS and periodically retries 60 FPS without shrinking the render target.
+- **Gallery** uses WebP covers on the homepage. Each demo mounts one live iframe, replaces it when another card is selected and removes it on return to Home. Hidden documents and off-screen cards suspend rendering.
+
+### Add a collection
+
+Keep standalone sources in a numbered folder such as `Demo 4/`. Copy the same HTML files to `docs/demo4/` and place their WebP thumbnails in `docs/covers/`, matching the HTML basenames. Add a collection link in `docs/index.html` with its cover, label, title and `data-path`, then add an ordered entry in `docs/gallery.js`. The navigation, totals, individual card URLs and download links use those entries. Preserve `docs/demos/` for existing Demo 1 links.
+
+For Mercury, use a 3.5:1 iframe, or switch to 2.3:1 when the available width is 680 pixels or less. Test pointer capture and touch on the embedded card as well as the standalone page.
 
 Frame targets are budgets. Measure actual playback on the intended device, especially with several cards in view.
 
@@ -64,7 +71,9 @@ For ordinary websites, live WebGL is possible, but a pre-rendered image or video
 
 ### Capture a repeatable loop
 
-Open one standalone scene and call `window.renderAt(4)` in the browser console to hold the four-second frame. Reload to resume live playback. For a 30 FPS export, capture frames 0 through 479 at `frame / 30` seconds. The frame at 16 seconds repeats the opening pose, so omit it from the export. Compare 0 and 16 for repeatability and inspect the transition from frame 479 to frame 0 for jumps.
+For Demo 1 or Demo 2, open a standalone scene and call `window.renderAt(4)` in the browser console to hold the four-second frame. Reload to resume live playback. For a 30 FPS export, capture frames 0 through 479 at `frame / 30` seconds. The frame at 16 seconds repeats the opening pose, so omit it from the export. Compare 0 and 16 for repeatability and inspect the transition from frame 479 to frame 0 for jumps.
+
+Mercury is interactive and has no fixed loop. Record a gesture sequence or capture a still after the letters settle.
 
 ## Attribution
 

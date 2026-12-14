@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="icon" href="data:,">
+<title>Living Mirror · Dimensional Cards</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;background:#08090b;color:white}body{display:grid;place-items:center;overflow:hidden;font-family:system-ui,sans-serif}
+main{position:relative;width:min(100vw,350dvh);aspect-ratio:3.5;overflow:hidden;border-radius:clamp(0px,1.35vw,26px);background:radial-gradient(ellipse at 50% 80%,#42474d,#0b0c0f 75%);isolation:isolate}
+canvas{display:block;width:100%;height:100%;cursor:grab;touch-action:none;outline:none}canvas:active{cursor:grabbing}canvas:focus-visible{outline:1px solid #ddd;outline-offset:-3px}
+button{position:absolute;right:clamp(2px,1vw,20px);top:clamp(2px,1vw,20px);width:46px;height:46px;background:none;border:0;display:grid;place-items:center;cursor:pointer;border-radius:50%;padding:0;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button:focus-visible{outline:1px solid white}i{display:block;width:20px;height:20px;border-radius:50%;background:radial-gradient(ellipse at 33% 20%,white 2%,transparent 24%),linear-gradient(162deg,var(--b,#848b90),var(--a,#f5fbff) 35%,#1c1b1c 55%,var(--b,#848b90) 76%,var(--a,#f5fbff));box-shadow:0 0 0 3px #08090c,0 0 0 4px #ffffff47,0 2px 6px 3px #0006;transition:transform .2s}button:hover i{transform:scale(1.15)}button:active i{transform:scale(.9)}
+output{position:absolute;right:52px;white-space:nowrap;font:500 12px system-ui;letter-spacing:.03em;padding:6px 11px;border:1px solid #ffffff26;border-radius:20px;background:#101114c9;opacity:0;pointer-events:none;transition:opacity .25s}button:hover output,button:focus-visible output,button.show output{opacity:1}
+@media(max-width:680px) and (min-aspect-ratio: 1/4){main{width:min(100vw,230dvh);aspect-ratio:2.3}i{width:16px;height:16px}}
+@media(min-aspect-ratio: 25/10) and (max-aspect-ratio: 46/10){main{width:100vw;height:100dvh;aspect-ratio:auto}}
+[hidden]{display:none!important}
+main{container-type:inline-size}canvas{cursor:crosshair}
+#notice{text-align:center;font:15px system-ui;color:#ddd}
+</style>
+</head>
+<body>
+<main>
+<canvas tabindex="0" aria-label="Living Mirror. Tap for a ripple. Hold to lift the surface. Space pauses motion. R resets."></canvas>
+<button id="metal" aria-label="Silver. Switch to Gold"><i></i><output aria-live="polite">Silver</output></button>
+
+</main>
+<script>
+'use strict'
+const $=s=>document.querySelector(s),cv=$('canvas'),dot=$('#metal'),stage=$('main')
+const {sin,cos,pow,min,max,hypot,exp,PI,random,sqrt,abs,floor}=Math,clamp=(x,l,h)=>min(h,max(x,l))
+const gl=cv.getContext('webgl2',{alpha:false,antialias:false,depth:false,powerPreference:'high-performance'})
+if(!gl){
+ stage.innerHTML='<p id="notice">This card requires WebGL 2.</p>'
+}else{
+const shared=`#version 300 es
+precision highp float;
+uniform float t,asp,down,pitch,focus;
+uniform vec2 ptr,view;
+uniform vec3 tint;
+`
+const screen=shared+`
+void main(){gl_Position=vec4(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.,0.,1.);}`
+const studio=shared+`
+const vec3 cool=vec3(.77,.89,1.0);
+const vec3 warm=vec3(1.,.944,.87);
+float sat(float v){return clamp(v,0.,1.);}
+float sq(float x){return x*x;}
+float shine(float v,float a,float b){return 1.-smoothstep(a,b,abs(v));}
+float diff(float x,float lo,float hi,float w){return smoothstep(lo-w,lo+w,x)*(1.-smoothstep(hi-w,hi+w,x));}
+vec3 studio(vec3 r,vec3 p){
+ // Reflections of a photographic sweep, black flags and suspended diffusion panels.
+ vec3 q=normalize(r+p*vec3(.053,.095,.084));
+ float x=q.x,y=q.y,z=q.z;
+ float h=y+.155*x+.075*z;
+ float w=.022;
+ vec3 L=vec3(.005,.006,.009);
+ L+=cool*.30*exp(-sq((h+.41)*5.5))*(.32+.68*sq(x));
+ L+=cool*.068*exp(-sq((h+.84)*6.))*(.36+.64*sq(z));
+ L+=vec3(.012,.015,.02)*(1.-smoothstep(-.72,-.24,h));
+ L*=mix(.08,1.,smoothstep(-.22,-.09,h)+1.-smoothstep(-.38,-.21,h));
+ L+=cool*1.31*exp(-sq((h-.145)*4.9))*smoothstep(-.025-w,.03+w,h)*(.36+.64*sq(z));
+ L+=warm*.45*exp(-sq((h-.51)*2.87))*(.44+.56*x);
+ float a=x*.954-z*.299,b=z*.954+x*.299;
+ float roof=diff(a,-.94,.25,.065+w)*diff(b,-.72,.39,.05+w)*smoothstep(.23,.68,y);
+ L+=mix(cool,warm,.58)*roof*(1.8+4.*sat(-a));
+ L+=warm*6.3*diff(b,.52,.592,w+.022)*diff(a,-.62,.27,w+.07)*smoothstep(.23,.6,y);
+ L+=cool*3.2*diff(a,.49,.64,w+.04)*diff(b,-.57,.29,w+.09)*smoothstep(.1,.55,y);
+ float side=z+.1*y;
+ L+=cool*5.3*diff(side,-.58,-.38,w+.026)*smoothstep(.42,.8,-x)*diff(y,-.5,.71,w+.085);
+ L+=warm*2.3*diff(side,-.42,-.29,w+.03)*smoothstep(.58,.86,x)*diff(y,-.42,.76,w+.07);
+ L+=cool*4.5*exp(-sq((z+.915)*22.))*diff(y,-.55,.37,w+.06);
+ L+=warm*1.9*diff(h,-.52,-.48,w+.034)*smoothstep(.12,.83,z)*diff(x,-.93,-.18,.09);
+ L*=1.-.75*diff(x,-.44,.42,.23+w)*smoothstep(.58,.81,z)*diff(y,-.35,.5,.24);
+ L+=vec3(2.3,2.4,2.6)*diff(h,-.72,-.69,.018+w)*diff(x,-.7,.56,.13)*smoothstep(-.3,.34,z);
+ L*=1.-.91*diff(a,.16,.485,.045+w)*diff(b,-.75,.32,.08)*smoothstep(.28,.63,y);
+ L+=vec3(8.)*exp(-90.*sq(x+.68)-470.*sq(y-.475))*smoothstep(.22,.48,z);
+ L+=cool*9.*exp(-2200.*sq(h-.03))*smoothstep(.77,.92,x);
+ L+=warm*1.2*diff(x,-.775,-.72,.036)*diff(h,-.48,.18,.06)*smoothstep(.12,.6,z);
+ L+=cool*3.*diff(h,-.21,-.176,.012)*smoothstep(.968,.99,-z);
+ return L;
+}
+float noise(vec2 p){return fract(52.982*fract(dot(p,vec2(.06711,.005837))));}
+
+out vec4 frag;
+vec3 encode(vec3 c){
+ c=max(c,vec3(0.));
+ return pow(c*(1.+.029*c)/(c+vec3(.62)),vec3(.52));
+}
+vec4 outputColor(vec3 c){return vec4(c+(noise(gl_FragCoord.xy)-.5)*.005,1.);}
+vec3 chrome(vec3 v,vec3 n,vec3 p,float ao){
+ float f=pow(1.-sat(dot(v,n)),5.);
+ vec3 r=reflect(-v,n);
+ vec3 c=studio(r,p)*mix(tint,vec3(1.),f)*ao;
+ return encode(c+f*vec3(.12,.135,.15)*tint*ao);
+}
+vec2 coord(){return (2.*gl_FragCoord.xy/view-1.)*vec2(asp,1.);}
+`
+function program(v,f){
+ const o=gl.createProgram(),u={}
+ for(const [type,src] of [[gl.VERTEX_SHADER,v],[gl.FRAGMENT_SHADER,f]]){
+  let sh=gl.createShader(type);gl.shaderSource(sh,src);gl.compileShader(sh)
+  if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(sh))
+  gl.attachShader(o,sh);gl.deleteShader(sh)
+ }
+ gl.linkProgram(o)
+ if(!gl.getProgramParameter(o,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(o))
+ for(let i=0;i<gl.getProgramParameter(o,gl.ACTIVE_UNIFORMS);i++){
+  let name=gl.getActiveUniform(o,i).name.split('[')[0];u[name]=gl.getUniformLocation(o,name)
+ }
+ return {o,u}
+}
+const mirror=program(screen,studio+`
+uniform vec4 rings[14];
+uniform float lift;
+void main(){
+ vec2 p=coord();
+ vec2 g=vec2(.21*sin(.99*p.x+1.9*p.y+.52*t)+.16*cos(1.5*p.x-2.6*p.y-.47*t),
+ .39*cos(1.72*p.y+.59*p.x-.37*t)+.24*sin(2.75*p.y-1.33*p.x+.42*t)-.11);
+ g+=.033*vec2(sin(4.*p.y+.71*t+3.*sin(p.x+t*.41)),cos(4.*p.x-2.*p.y+.39*t));
+ for(int i=0;i<14;i++){
+  vec4 e=rings[i];if(e.w==0.)continue;
+  vec2 d=p-e.xy;
+  float r=length(d),x=r-e.z*1.4;
+  g+=(d/max(.034,r))*e.w*(sin(29.*x+.23)*exp(-sq(3.4*x))+.29*sin(17.*x)*exp(-sq(2.3*x+.4)))*exp(-1.65*e.z);
+ }
+ vec2 d=p-ptr;
+ float r=length(d);
+ g+=d*(lift*16.*exp(-sq(3.2*r))-1.7*lift*exp(-sq(1.92*r))-3.65*down*exp(-sq(4.*r)));
+ vec3 n=normalize(vec3(g,1.));
+ vec3 v=normalize(vec3(-p,6.));
+ vec3 ray=reflect(-v,n);
+ vec3 c=chrome(v,n,vec3(p,0),1.08);
+ c=smoothstep(vec3(.039),vec3(.957),c)*.94+.032;
+ float line=ray.y+.117*ray.x+.28*ray.z;
+ c+=.28*exp(-sq((line-.53)*60.))*tint;
+ c*=.98-.15*dot(p/vec2(asp,1.),p/vec2(asp,1.));
+ frag=outputColor(c);
+}`)
+let asp=3.5,width=0,height=0,dirty=true
+let pointer=false,hold=false,mx=0,my=0,px=0,py=0,press=0,focus=0,lift=0,velocity=0,pitch=1,spacing=1
+let clock=0,previous=0,raf=0,paused=matchMedia('(prefers-reduced-motion:reduce)').matches,shown=true
+const waves=new Float32Array(56)
+let wave=0
+function ripple(x,y,v){
+ waves.set([x,y,0,v],4*wave);wave=(wave+1)%14
+}
+function waveStep(dt){
+ for(let i=2;i<56;i+=4){waves[i]+=dt;if(waves[i]>3.3)waves[i+1]=0}
+ velocity+=((press-velocity*.12-lift)*122)*dt
+ lift+=dt*velocity
+}
+// Raindrops are measured in half-card heights. Tiny beads slide down a
+// fast layer of glass, independent of the slower, heavier foreground.
+let finish=0,tint=[.93,.965,1],labelTimer
+const colors=[[.93,.965,1],[1,.565,.123],[1,.405,.25]],metals=['Silver','Gold','Rose copper']
+dot.onclick=()=>{setMetal((finish+1)%3);report()}
+function setMetal(m){
+ finish=m
+ dot.style.setProperty('--a',['#f5fbff','#ffed97','#ffd3ba'][finish]);dot.style.setProperty('--b',['#848b90','#bf7b16','#ca6848'][finish])
+ dot.setAttribute('aria-label',metals[finish]+'. Switch to '+metals[(finish+1)%3])
+ $('output').textContent=metals[finish];dot.classList.add('show')
+ clearTimeout(labelTimer);labelTimer=setTimeout(()=>dot.classList.remove('show'),1200);wake()
+}
+function use(p){
+ gl.useProgram(p.o)
+ const u=p.u
+ gl.uniform1f(u.asp,asp);gl.uniform2f(u.view,width,height);gl.uniform1f(u.t,clock)
+ gl.uniform2f(u.ptr,px,py);gl.uniform1f(u.focus,focus);gl.uniform1f(u.down,press)
+ gl.uniform1f(u.pitch,pitch);gl.uniform3fv(u.tint,tint)
+ return u
+}
+function full(p){if(p)use(p);gl.drawArrays(gl.TRIANGLES,0,3)}
+function resize(){
+ const rect=cv.getBoundingClientRect()
+ const a=rect.width/max(1,rect.height)
+ if(a<.1)return
+ let factor=min(devicePixelRatio,2,1800/rect.width)
+ width=cv.width=Math.round(factor*rect.width);height=cv.height=Math.round(factor*rect.height)
+ gl.viewport(0,0,width,height)
+ asp=a;dirty=false
+}
+function draw(dt){
+ if(dirty)resize()
+ focus+=(+pointer-focus)*(1-exp(-dt*9))
+ press+=(+hold-press)*(1-exp(-dt*7.4))
+ pitch+=(spacing-pitch)*(1-exp(-dt*10))
+ const stay=!hold
+ const fx=stay?px:pointer?mx:.34*asp*sin(clock*.52)
+ const fy=stay?py:pointer?my:.34*cos(clock*.6)
+ const follow=1-exp(-dt*(19))
+ px+=(fx-px)*follow;py+=(fy-py)*follow
+ for(let i=0;i<3;i++)tint[i]+=(colors[finish][i]-tint[i])*(paused?1:1-exp(-dt*12))
+  waveStep(dt);let u=use(mirror);gl.uniform4fv(u.rings,waves);gl.uniform1f(u.lift,lift);full()
+}
+
+// Keep full-size render targets. Reduce frame frequency only under sustained load.
+let deadline=0,lag=0,hz=60,retry=0
+function wake(){
+ if(!raf&&shown&&!document.hidden&&!gl.isContextLost())raf=requestAnimationFrame(tick)
+}
+function tick(now){
+ raf=0
+ if(document.hidden||!shown)return
+ if(now<deadline-1.2){wake();return}
+ const elapsed=previous?now-previous:16
+ previous=now
+ if(hz===60){
+  lag=elapsed>26?lag+1:max(0,lag-1)
+  if(lag>15){hz=30;retry=now+8000}
+ }else if(now>=retry){hz=60;lag=0}
+ const frame=1000/hz
+ deadline=(now-deadline>frame?now:deadline)+frame
+ const dt=paused?0:min(.045,elapsed*.001)
+ clock+=dt;draw(dt)
+ if(!paused)wake();else previous=0
+}
+function play(){if(paused){paused=false;report()}wake()}
+const pointers=new Map()
+function restart(){
+ pointers.clear();hold=pointer=false
+ clock=px=py=focus=lift=press=velocity=previous=deadline=0
+ pitch=spacing=1
+ resize()
+ waves.fill(0);wave=0
+ wake()
+}
+
+function track(e){
+ const r=cv.getBoundingClientRect()
+ mx=asp*clamp((e.clientX-r.left)/r.width*2-1,-1,1);my=clamp(1-2*(e.clientY-r.top)/r.height,-1,1)
+ pointer=true
+ wake()
+}
+cv.onpointerdown=e=>{
+ if(e.button!==0||pointers.size)return
+ cv.setPointerCapture(e.pointerId);pointers.set(e.pointerId,[e.clientX,e.clientY])
+ play();track(e);hold=true
+ {px=mx;py=my;ripple(mx,my,.95)}
+}
+cv.onpointermove=e=>{
+ if(pointers.has(e.pointerId))pointers.set(e.pointerId,[e.clientX,e.clientY])
+ if(e.isPrimary)track(e)
+}
+cv.onpointerup=cv.onpointercancel=cv.onlostpointercapture=e=>{
+ if(!pointers.delete(e.pointerId))return
+ if(!pointers.size){
+  hold=false
+  if(e.pointerType!=='mouse')pointer=false
+ }
+}
+cv.onpointerleave=()=>{if(!hold)pointer=false}
+cv.oncontextmenu=e=>e.preventDefault()
+
+window.onkeydown=e=>{
+ if(e.target.tagName==='INPUT'||e.ctrlKey||e.metaKey||e.altKey)return
+ if(e.key===' '&&e.target.tagName!=='BUTTON'){e.preventDefault();paused=!paused;report();wake()}
+ if(e.key.toLowerCase()==='r')restart()
+}
+window.onblur=()=>{pointers.clear();hold=pointer=false;}
+function visibility(){
+ previous=deadline=0
+ if(!shown||document.hidden){cancelAnimationFrame(raf);raf=0}
+ else wake()
+}
+document.addEventListener('visibilitychange',visibility)
+new ResizeObserver(()=>{dirty=true;wake()}).observe(cv)
+new IntersectionObserver(([entry])=>{shown=entry.isIntersecting;visibility()}).observe(stage)
+cv.addEventListener('webglcontextlost',e=>{e.preventDefault();cancelAnimationFrame(raf);raf=0})
+cv.addEventListener('webglcontextrestored',()=>location.reload())
+restart()
+// Standalone cards also accept controls from their embedding gallery.
+function report(){
+ if(window!==parent)parent.postMessage({channel:'card',paused,finish},'*')
+}
+window.addEventListener('message',event=>{
+ const data=event.data
+ if(window===parent||event.source!==parent||data?.channel!=='dimensional')return
+ if([0,1,2].includes(data.finish)&&finish!==data.finish){
+  setMetal(data.finish)
+  dot.classList.remove('show')
+ }
+ paused=!!data.paused
+ if(data.action==='restart')restart()
+ wake()
+})
+
+}
+</script>
+</body>
+</html>

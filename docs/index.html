@@ -1,117 +1,90 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="color-scheme" content="dark">
-<link rel="icon" href="data:,">
-<title>Dimensional Cards — Preview gallery</title>
-<style>
-  * { box-sizing: border-box; }
-  html, body { margin: 0; background: #000; color: #eee; }
-  body { font: 15px/1.5 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
-  nav { display: flex; align-items: center; justify-content: center; gap: 12px; padding: 24px 16px 28px; background: #000; }
-  button { font: inherit; font-weight: 500; color: #a0a0a0; background: #000; border: 0; border-bottom: 1px solid transparent; padding: 10px 22px; cursor: pointer; }
-  button[aria-selected="true"] { color: #fff; border-bottom-color: #fff; }
-  button:hover { color: #fff; }
-  button:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
-  main { display: grid; gap: 36px; width: min(100%, 1440px); margin: 0 auto; padding-bottom: 36px; }
-  .scene { position: relative; width: 100%; aspect-ratio: 1440 / 370; background: #000; }
-  iframe { display: block; position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: #000; }
-  @media (max-width: 600px) { nav { padding: 16px 8px 22px; } main { gap: 24px; padding-bottom: 24px; } }
-</style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#090c10">
+  <meta name="description" content="Explore MTSK Studio’s animated 3D cards. Preview mechanical scenes, illustrated worlds and interactive liquid metal, then download each card as a standalone HTML file.">
+  <title>Dimensional Cards · MTSK Studio</title>
+  <link rel="icon" href="mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="gallery.css">
+  <script defer src="gallery.js"></script>
 </head>
 <body>
-<nav role="tablist" aria-label="Demo collections">
-  <button type="button" role="tab" id="tab-demo1" aria-controls="gallery" aria-selected="true">Demo 1</button>
-  <button type="button" role="tab" id="tab-demo2" aria-controls="gallery" aria-selected="false" tabindex="-1">Demo 2</button>
-</nav>
-<main id="gallery" role="tabpanel" aria-labelledby="tab-demo1"></main>
-<noscript><p style="text-align:center">Enable JavaScript to preview the cards.</p></noscript>
-<script>
-(() => {
-  'use strict';
-  const groups = {
-    demo1: [
-      ['Monolith Relay', 'demos/monolith-relay.html'],
-      ['Gyro Bloom', 'demos/gyro-bloom.html'],
-      ['Astra Axis', 'demos/astra-axis.html'],
-      ['Tesseract Forge', 'demos/tesseract-forge-blue.html'],
-      ['Helix Drive', 'demos/helix-drive.html']
-    ],
-    demo2: [
-      ['Meridian Drift', 'demo2/meridian-drift.html'],
-      ['Bathyal Echo', 'demo2/bathyal-echo.html'],
-      ['Copper Transit', 'demo2/copper-transit.html'],
-      ['Aster Archive', 'demo2/aster-archive.html'],
-      ['Tidal Courier', 'demo2/tidal-courier.html']
-    ]
-  };
-  const gallery = document.getElementById('gallery');
-  const tabs = [...document.querySelectorAll('[role="tab"]')];
-  let current = '', observer;
-  function mount(slot) {
-    if (slot.firstElementChild || document.hidden) return;
-    const frame = document.createElement('iframe');
-    frame.title = slot.dataset.title;
-    frame.src = slot.dataset.src;
-    frame.setAttribute('scrolling', 'no');
-    slot.append(frame);
-  }
-  function unmount(slot) { slot.replaceChildren(); }
-  function watch() {
-    observer?.disconnect();
-    if (document.hidden) return;
-    // Keep a small preloading margin. Release distant iframes entirely so
-    // their independent WebGL contexts and animation loops do not accumulate.
-    observer = new IntersectionObserver(entries => {
-      for (const entry of entries) {
-        if (entry.isIntersecting) mount(entry.target);
-        else unmount(entry.target);
-      }
-    }, { rootMargin: '120px 0px', threshold: 0 });
-    for (const slot of gallery.children) observer.observe(slot);
-  }
-  function select(key, updateHash = true) {
-    if (!Object.hasOwn(groups, key) || current === key) return;
-    observer?.disconnect();
-    current = key;
-    gallery.replaceChildren();
-    for (const tab of tabs) {
-      const active = tab.id === 'tab-' + key;
-      tab.setAttribute('aria-selected', String(active));
-      tab.tabIndex = active ? 0 : -1;
-    }
-    gallery.setAttribute('aria-labelledby', 'tab-' + key);
-    for (const [title, src] of groups[key]) {
-      const slot = document.createElement('section');
-      slot.className = 'scene';
-      slot.dataset.title = title;
-      slot.dataset.src = src;
-      slot.setAttribute('aria-label', title);
-      gallery.append(slot);
-    }
-    if (updateHash) history.replaceState(null, '', '#' + key);
-    window.scrollTo(0, 0);
-    watch();
-  }
-  for (const tab of tabs) tab.addEventListener('click', () => select(tab.id.slice(4)));
-  document.querySelector('nav').addEventListener('keydown', e => {
-    if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return;
-    e.preventDefault();
-    const key = e.key === 'Home' ? 'demo1' : e.key === 'End' ? 'demo2' : current === 'demo1' ? 'demo2' : 'demo1';
-    select(key);
-    document.getElementById('tab-' + key).focus();
-  });
-  document.addEventListener('visibilitychange', () => {
-    if (document.hidden) {
-      observer?.disconnect();
-      for (const slot of gallery.children) unmount(slot);
-    } else watch();
-  });
-  window.addEventListener('hashchange', () => select(location.hash.slice(1) === 'demo2' ? 'demo2' : 'demo1', false));
-  select(location.hash.slice(1) === 'demo2' ? 'demo2' : 'demo1', false);
-})();
-</script>
+  <svg width="0" height="0" fill="none" aria-hidden="true" style="position:absolute"><defs>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></symbol>
+    <symbol id="open" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+    <symbol id="download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></symbol>
+    <symbol id="full" viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5"/></symbol>
+    <symbol id="pause" viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" stroke-width="3"/></symbol>
+    <symbol id="resume" viewBox="0 0 24 24"><path d="M6 4v16l13-8Z"/></symbol>
+    <symbol id="reset" viewBox="0 0 24 24"><path d="M3 5v6h6M3.5 10a8.5 8.5 0 1 1 .6 6"/></symbol>
+  </defs></svg>
+  <header class="top">
+    <div class="wrap strip">
+      <a class="brand" href="#home"><img src="mark.svg" width="34" height="34" alt="">MTSK Studio</a>
+      <nav aria-label="Collections"><a href="#home">Home</a></nav>
+      <a class="repo" href="https://github.com/mtsk-studio/dimensional-cards">
+        <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor" stroke="none"><path d="M12 .7a11.5 11.5 0 0 0-3.64 22.41c.57.11.78-.24.78-.55v-2.15c-3.19.69-3.86-1.35-3.86-1.35-.52-1.33-1.28-1.68-1.28-1.68-1.04-.72.08-.7.08-.7 1.16.08 1.76 1.19 1.76 1.19 1.02 1.75 2.68 1.24 3.34.95.1-.74.4-1.24.73-1.52-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.29 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a10.98 10.98 0 0 1 5.76 0c2.2-1.49 3.16-1.18 3.16-1.18.64 1.59.24 2.76.12 3.05.74.8 1.18 1.83 1.18 3.09 0 4.42-2.69 5.39-5.26 5.68.42.36.78 1.06.78 2.14v3.13c0 .31.21.67.79.55A11.5 11.5 0 0 0 12 .7Z"/></svg>
+        GitHub <svg aria-hidden="true"><use href="#open"/></svg>
+      </a>
+    </div>
+  </header>
+  <main class="wrap">
+    <section id="landing">
+      <div class="intro">
+        <div>
+          <h1>Dimensional<br><span>Cards</span></h1>
+          <p>Animated 3D cards for profiles, portfolios and websites. <br>Each one fits in a single HTML file.</p>
+        </div>
+        <img src="deck.svg" width="500" height="320" alt="" fetchpriority="high">
+      </div>
+      <div class="row section-title"><h2>Collections</h2><span id="total" class="meta"></span></div>
+      <div class="collections">
+        <a href="#demo1" data-path="demos">
+          <article>
+            <img src="covers/gyro-bloom.webp" srcset="covers/gyro-bloom.webp 600w, covers/gyro-bloom-wide.webp 1440w" sizes="(max-width: 720px) 115vw, 45vw" width="600" height="154" alt="Gyro Bloom’s mechanical lotus and sapphire core">
+            <div class="info"><span class="meta">Demo 1</span><h3>Mechanical</h3><svg aria-hidden="true"><use href="#arrow"/></svg></div>
+            <p>Rotating mechanisms, glass cores and precision metalwork.</p>
+          </article>
+        </a>
+        <a href="#demo2" data-path="demo2">
+          <article>
+            <img src="covers/meridian-drift.webp" srcset="covers/meridian-drift.webp 600w, covers/meridian-drift-wide.webp 1440w" sizes="(max-width: 720px) 115vw, 45vw" width="600" height="154" alt="The scarlet Meridian Drift airship above a mountain range">
+            <div class="info"><span class="meta">Demo 2</span><h3>Illustrated</h3><svg aria-hidden="true"><use href="#arrow"/></svg></div>
+            <p>Five moving postcards from the ocean floor to outer space.</p>
+          </article>
+        </a>
+        <a href="#demo3" data-path="demo3">
+          <article>
+            <img src="covers/01-mercury-typography.webp" srcset="covers/01-mercury-typography.webp 600w, covers/01-mercury-typography-wide.webp 1400w" sizes="(max-width: 720px) 115vw, 45vw" width="600" height="171" alt="MTSK lettering in reflective silver mercury">
+            <div class="info"><span class="meta">Demo 3</span><h3>Mercury</h3><svg aria-hidden="true"><use href="#arrow"/></svg></div>
+            <p>Liquid metal you can sculpt, scatter and shape into words.</p>
+          </article>
+        </a>
+      </div>
+    </section>
+    <section id="viewer" hidden>
+      <div class="row heading">
+        <h1 tabindex="-1"><span id="number"></span> <span id="collection"></span></h1>
+        <a class="back" href="#home"><svg aria-hidden="true"><use href="#arrow"/></svg>All demos</a>
+      </div>
+      <div id="stage"></div>
+      <div class="details">
+        <h2 aria-live="polite"><span id="ordinal" class="meta"></span><span id="title"></span></h2>
+        <p id="hint"></p>
+        <div class="controls">
+          <button id="toggle" aria-label="Pause" title="Pause"><svg aria-hidden="true"><use href="#pause"/></svg></button>
+          <button id="restart" aria-label="Restart" title="Restart"><svg aria-hidden="true"><use href="#reset"/></svg></button>
+          <button id="expand" aria-label="Fullscreen" title="Fullscreen"><svg aria-hidden="true"><use href="#full"/></svg></button>
+          <a id="standalone" aria-label="Open standalone card" title="Open standalone card" target="_blank" rel="noopener"><svg aria-hidden="true"><use href="#open"/></svg></a>
+          <a id="save" download><svg aria-hidden="true"><use href="#download"/></svg>Download HTML</a>
+        </div>
+      </div>
+      <div class="strip-cards" aria-label="Cards in this collection" role="group"></div>
+    </section>
+    <noscript>Enable JavaScript for the live gallery or open the standalone files on GitHub.</noscript>
+  </main>
+  <footer class="wrap row"><span>© MTSK Studio</span><div><a href="https://github.com/mtsk-studio/dimensional-cards/blob/main/AI-PROMPT.md">Creation guide</a><a href="https://github.com/mtsk-studio/dimensional-cards/blob/main/LICENSE">MIT License</a></div></footer>
 </body>
 </html>

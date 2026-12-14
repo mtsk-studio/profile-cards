@@ -369,7 +369,7 @@
     };
   }
   let drawFrame=initialize(), animation=0, heldTime=null, visible=true, last=-Infinity, quality=1;
-  const epoch=performance.now();
+  let epoch=performance.now();
   // Use a stable deadline on high-refresh displays. Drop missed slots,
   // never render a backlog. Keep simultaneous gallery cards at 30 Hz.
   const peak = window.self === window.top && gl ? 60 : 30;
@@ -419,6 +419,29 @@
     stop();heldTime=seconds;paint(seconds,true);
   };
   new ResizeObserver(()=>{displayWidth=canvas.clientWidth;if(heldTime!==null&&!gl.isContextLost())paint(heldTime,true);}).observe(canvas);
+
+  // The parent gallery may pause or restart the loop without recreating WebGL.
+  let pausedAt = null;
+  window.addEventListener('message', event => {
+    const data = event.data;
+    if (event.source !== parent || parent === window || data?.channel !== 'dimensional') return;
+    const now = performance.now();
+    if (data.action === 'restart') {
+      epoch = now;
+      pausedAt = null;
+    }
+    if (data.paused) {
+      if (pausedAt === null) {
+        pausedAt = now;
+        window.renderAt((now - epoch) / 1000);
+      }
+    } else {
+      if (pausedAt !== null) epoch += now - pausedAt;
+      pausedAt = null;
+      heldTime = null;
+      resume();
+    }
+  });
   new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;if(visible)resume();else stop();}).observe(canvas);
   document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();else resume();});
   canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();stop();});
