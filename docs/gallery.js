@@ -250,6 +250,35 @@ function buildList(group) {
   });
 }
 
+// Use the original PNG as a Mercury data URL and keep a silver still while a demo owns WebGL.
+const brandLogo = $('.brand-logo');
+const brandCard = $('#brandEmbed').content.querySelector('mercury-card');
+function showBrand() {
+  if (!brandCard.hasAttribute('logo') || active !== 'home' || brandCard.isConnected) return;
+  brandLogo.append(brandCard);
+  const embed = brandCard.querySelector('iframe');
+  if (!embed) return;
+  embed.onload = () => {
+    const canvas = embed.contentDocument?.querySelector('canvas');
+    if (!canvas) return;
+    brandLogo.classList.add('live');
+    canvas.addEventListener('webglcontextlost', () => brandLogo.classList.remove('live'));
+  };
+}
+if (customElements.get('mercury-card')) {
+  fetch('studio.png').then(response => {
+    if (!response.ok) throw new Error('Logo unavailable');
+    return response.blob();
+  }).then(blob => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      brandCard.setAttribute('logo', reader.result);
+      showBrand();
+    };
+    reader.readAsDataURL(blob);
+  }).catch(() => { /* Keep the silver still. */ });
+}
+
 function route() {
   if (dialog.open) dialog.close();
   if (pending) { clearTimeout(pending.timer); pending=null; notify(''); }
@@ -267,8 +296,11 @@ function route() {
     stage.replaceChildren();
     frame = null;
     active = 'home';
+    showBrand();
     document.title = 'Profile Cards · MTSK Studio';
   } else {
+    brandCard.remove();
+    brandLogo.classList.remove('live');
     if (id !== active) {
       active = id;
       $('#viewer').dataset.group = active;

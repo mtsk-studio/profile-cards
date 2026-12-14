@@ -15,6 +15,10 @@ svg:not([fill]){width:20px;height:20px;stroke:currentColor;stroke-width:1.7;stro
 .strip,.row{justify-content:space-between}
 .strip{min-height:73px;gap:18px}
 .brand{gap:11px;font-size:19px;letter-spacing:-.045em;font-weight:660}
+.brand-logo{width:34px;aspect-ratio:1;overflow:hidden;display:grid;place-content:center;background:center/contain no-repeat url(studio-silver.png);pointer-events:none}
+.brand-logo mercury-card{visibility:hidden;color-scheme:normal;width:350px;transform:scale(.5)}
+.brand-logo.live{background-image:none}
+.brand-logo.live mercury-card{visibility:visible}
 nav{gap:6px;flex-wrap:wrap;justify-content:center}
 nav a,.repo,.back{font-size:14px;color:var(--muted);font-weight:530}
 nav a{padding:10px 17px;border-radius:9px}
@@ -91,7 +95,7 @@ footer div{display:flex;gap:24px}
 }
 @media(max-width:740px){
  .wrap{width:91%}
- .strip{flex-wrap:wrap;gap:10px;padding-top:13px}.brand{font-size:17px}.brand img{width:29px;height:29px}
+ .strip{flex-wrap:wrap;gap:10px;padding-top:13px}.brand{font-size:17px}.brand-logo{width:29px}.brand-logo mercury-card{width:300px}
  nav{order:1;flex-basis:100%;padding-bottom:11px;justify-content:space-between;gap:2px}
  nav a{flex:1;text-align:center;font-size:13px;padding:11px 3px;white-space:nowrap}
  .repo{font-size:13px;padding:8px 11px}
