@@ -1,6 +1,6 @@
-# How Off-Axis Studio works
+# How Dimensional Cards works
 
-This guide describes the approach used in the independent Off-Axis Studio demos, with suggestions for building and optimizing new scenes. Credit for the original virtual-window concept and off-axis camera reference goes to [MindDock / off-axis-demo](https://github.com/MindDock/off-axis-demo).
+This guide describes the approach used in the independent Dimensional Cards demos, with suggestions for building and optimizing new scenes. Demo 1 was inspired by [MindDock / off-axis-demo](https://github.com/MindDock/off-axis-demo).
 
 ## 1. Scene and projection
 
@@ -15,7 +15,7 @@ For a screen centered on the world origin at z = 0, half-width W, half-height H,
 
 Use these bounds with a standard asymmetric perspective matrix and a view translation of (-ex, -ey, -d). The projected screen corners remain fixed. The geometry behind the screen moves with depth-dependent parallax.
 
-See the windowCamera and eyeAt functions in [Gyro Bloom](Demo%201/gyro-bloom.html). MindDock's original demo uses real webcam-based head tracking and Three.js camera projection; these examples use a predetermined virtual-eye path instead.
+See the windowCamera and eyeAt functions in [Gyro Bloom](Demo%201/gyro-bloom.html). MindDock's original demo uses real webcam-based head tracking and Three.js camera projection; the mechanical cards use a predetermined virtual-eye path instead.
 
 ### Two ways to draw the window
 
@@ -46,21 +46,19 @@ For new implementations:
 - Preserve geometry and material detail wherever possible. Validate visual output before changing quality settings.
 - Release WebGL resources on teardown, handle context loss, and provide a static fallback for unsupported devices.
 
-### Implemented optimizations (all ten demos)
+### Playback and capture
 
-The optimized versions of [Monolith Relay](Demo%201/monolith-relay.html) and [Gyro Bloom](Demo%201/gyro-bloom.html) use a 30 FPS live playback target, a bounded drawing buffer (maximum live width 1440 pixels), adaptive resolution with sustained frame-pressure detection and hysteresis, and visibility-based suspension. The deterministic renderAt(seconds) path remains available for full-quality capture. Context loss and restoration are handled.
+All ten cards use elapsed time and a 16-second loop. Standalone WebGL cards aim for 60 FPS. Embedded cards and software rendering aim for 30 FPS. The scheduler carries its next deadline across refreshes and skips missed slots. Sustained pressure lowers the target to 30 FPS. After 300 stable frames it can try a higher setting again.
 
-Monolith Relay replaces the original 49-tap full-resolution bloom with separable 7-tap blur passes at half resolution and reduces the mirror target to 70% linear resolution. The original metallic and glass materials remain. Gyro Bloom caps subdivisions on small collar details, reduces the mirror target and avoids selected decorative shadow submissions.
+- **Mechanical cards** reuse temporary matrices and index vertices by position, normal and finish to preserve hard edges. Live width is capped at 1440 pixels. Under sustained load the drawing buffer can shrink to 70% in each dimension. Capture bypasses this downscaling.
+- **Illustrated cards** draw the title and paper border once, then update only the moving window. WebGL caches vertex layouts when the browser supports them. A software rasterizer handles unavailable WebGL.
+- **Gallery** mounts nearby cards and releases distant iframes. Hidden documents stop rendering. Each card also checks its visibility independently.
 
-In the controlled Brave high-DPI test (DPR 2, Quadro P520), estimated render-target allocations decreased from 75.1 to 20.7 MiB for Monolith Relay and from 24.0 to 11.8 MiB for Gyro Bloom. Both sustained approximately 30 FPS in the sampled test, with no sampled intervals above 50 ms. These are allocation estimates, not total GPU memory; the earlier stutter was not reproduced in this test. Real-world performance varies.
-
-Astra Axis, Helix Drive and Tesseract Forge now use the same bounded, visibility-aware live scheduler. Tesseract uses 1.5x supersampling during live playback and retains its original 2x supersampling for deterministic exports. The five illustrated banners retain their fixed-resolution cached artwork and geometry while pausing off-screen and targeting 30 FPS. Their deterministic artwork is unchanged.
-
-The live gallery mounts only nearby scenes and releases distant frames and their rendering contexts. All ten demos retain their original composition and 16-second loops. Test on the target hardware; adaptive live resolution may reduce pixel density on slower devices. Full-quality capture remains available.
+Frame targets are budgets. Measure actual playback on the intended device, especially with several cards in view.
 
 ## 5. Animated portfolio cards
 
-GitHub READMEs cannot run custom WebGL scenes. Capture deterministic frames and encode them as animated images instead. Off-Axis Studio's published previews use 30 FPS, 16-second sequences, responsive AVIF sources and WebP fallback. Keep full-quality masters separately, compare encoded frames visually, and test real browser playback at desktop and mobile sizes. Preserve rounded-corner alpha in every frame (AVIF auxiliary alpha track or WebP alpha); verify the decoded alpha channel rather than assuming an RGB encode retains transparency. Avoid loading oversized images or rendering live WebGL for noninteractive previews.
+GitHub READMEs cannot run custom WebGL scenes. Capture deterministic frames and encode them as animated images instead. Dimensional Cards's published previews use 30 FPS, 16-second sequences, responsive AVIF sources and WebP fallback. Keep full-quality masters separately, compare encoded frames visually, and test real browser playback at desktop and mobile sizes. Preserve rounded-corner alpha in every frame (AVIF auxiliary alpha track or WebP alpha); verify the decoded alpha channel rather than assuming an RGB encode retains transparency. Avoid loading oversized images or rendering live WebGL for noninteractive previews.
 
 For ordinary websites, live WebGL is possible, but a pre-rendered image or video may be more efficient when no interaction is needed. Choose based on actual profiling and browser compatibility.
 

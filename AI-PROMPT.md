@@ -11,9 +11,9 @@ If I have given no subject, offer three specific ideas and ask me to pick.
 Otherwise choose sensible defaults and proceed through implementation.
 
 Study the closest example and its projection code when accessible.
-https://github.com/mtsk-studio/off-axis-studio
-https://github.com/mtsk-studio/off-axis-studio/blob/main/TECHNIQUES.md
-https://github.com/MindDock/off-axis-demo
+https://github.com/mtsk-studio/dimensional-cards
+https://github.com/mtsk-studio/dimensional-cards/blob/main/TECHNIQUES.md
+For Demo 1 inspiration only — https://github.com/MindDock/off-axis-demo
 
 Choose the approach that fits my idea.
 - Mechanical scene. Use WebGL 2 and GLSL. Model the silhouette and the
@@ -49,7 +49,7 @@ Deliver and verify.
   It must open locally without a server or external downloads. Include
   an accessible description, a reduced-motion still and a useful fallback
   if the graphics context is unavailable or lost.
-- Target 30 FPS. Cache geometry and artwork, reuse render targets, cap
+- Target 60 FPS standalone and 30 FPS embedded. Cache geometry and artwork, reuse render targets, cap
   device pixel ratio and pause when hidden or off screen. Reduce internal
   resolution only after sustained load. Keep capture quality independent.
 - Render at desktop and phone widths. Compare 0, 4, 8, 12 and 16 seconds

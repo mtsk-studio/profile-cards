@@ -305,9 +305,19 @@
     hazeUniform=gl.getUniformLocation(program,'haze');
     gl.enableVertexAttribArray(position); gl.enableVertexAttribArray(color);
     gl.enable(gl.DEPTH_TEST); gl.clearColor(0,0,0,0);
+    const vao=gl.getExtension('OES_vertex_array_object');
     for(const m of [ranges,ship,screw,tower]) {
       m.buffer=gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER,m.buffer);
       gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(m.data),gl.STATIC_DRAW);
+      if(vao){
+        const layout=vao.createVertexArrayOES();
+        vao.bindVertexArrayOES(layout);
+        gl.enableVertexAttribArray(position);gl.enableVertexAttribArray(color);
+        gl.vertexAttribPointer(position,3,gl.FLOAT,false,24,0);
+        gl.vertexAttribPointer(color,3,gl.FLOAT,false,24,12);
+        m.bind=()=>vao.bindVertexArrayOES(layout);
+        vao.bindVertexArrayOES(null);
+      }
     }
   }
   // Column-major affine transforms. The airships share one detailed original hull.
@@ -401,9 +411,12 @@
       gl.uniform3fv(eyeUniform,eye);
       for(const [m,model,haze=0] of batches) {
         gl.uniform1f(hazeUniform,haze);
-        gl.bindBuffer(gl.ARRAY_BUFFER,m.buffer);
-        gl.vertexAttribPointer(position,3,gl.FLOAT,false,24,0);
-        gl.vertexAttribPointer(color,3,gl.FLOAT,false,24,12);
+        if(m.bind) m.bind();
+        else {
+          gl.bindBuffer(gl.ARRAY_BUFFER,m.buffer);
+          gl.vertexAttribPointer(position,3,gl.FLOAT,false,24,0);
+          gl.vertexAttribPointer(color,3,gl.FLOAT,false,24,12);
+        }
         gl.uniformMatrix4fv(modelUniform,false,model); gl.drawArrays(gl.TRIANGLES,0,m.data.length/6);
       }
       target.drawImage(sceneCanvas,0,0);
@@ -464,30 +477,64 @@
   // A narrow rebate stays attached to the page as the eye moves past the window.
   label.fillStyle='#54474a'; label.fillRect(left-1,top-1,W+2,H+2);
 
+  // The sky fully covers the window. Draw fixed paper and type only once.
+  function primeCard(){
+    ink.drawImage(stationery,0,0);
+    ink.fillStyle=grainPattern;
+    ink.fillRect(0,0,1440,370);
+  }
+  primeCard();
+  card.addEventListener('contextrestored',()=>{primeCard();paint(0);});
   function paint(seconds) {
     const t=((seconds%period)+period)%period/period*tau;
     const eye=[70*sin(t),13*cos(t)+3*sin(2*t),lens+12*sin(2*t)];
     const main=transform(56+13*sin(t),54+4*cos(t),-510,1,.32+.048*cos(t),.038+.012*sin(t));
     const escort=transform(-1120+30*cos(t),193+9*sin(t),-2080,.55,-.26,-.01);
-    ink.drawImage(stationery,0,0); ink.save(); ink.translate(left,top);
+    ink.save(); ink.translate(left,top);
     ink.beginPath(); ink.rect(0,0,W,H); ink.clip();
     ink.drawImage(sky,-130+eye[0]*.96,-60-eye[1]*.96);
     geometry(ink,eye,[[ranges,identity],[ship,escort,.48],[ship,main],
       [screw,propMatrix(main,-1,8*t)],[screw,propMatrix(main,1,8*t+.7)],[tower,identity]]);
     ink.restore();
-    ink.fillStyle=grainPattern; ink.fillRect(0,0,1440,370);
+    ink.fillStyle=grainPattern; ink.fillRect(left,top,W,H);
   }
   // Keep original geometry, artwork, and deterministic 1440 x 370 exports.
-  // Render only visible cards; use time-based animation at a 30 FPS budget.
+
   let frame=0,held=false,visible=true,last=-Infinity;
-  const start=performance.now(),budget=1000/30;
+  const start=performance.now();
+  // Use a stable deadline on high-refresh displays. Drop missed slots,
+  // never render a backlog. Keep simultaneous gallery cards at 30 Hz.
+  const peak = window.self === window.top && gl ? 60 : 30;
+  let hz=peak, deadline=0, pressure=0, stable=0;
+  function due(now) {
+    if(now < deadline-1) return false;
+    const elapsed=now-last;
+    if(Number.isFinite(last)) {
+      const missed=elapsed>1350/hz;
+      pressure=missed ? pressure+2 : Math.max(0,pressure-1);
+      stable=missed ? 0 : stable+1;
+      if(pressure>=10) {
+        if(hz===60) hz=30;
+        pressure=stable=0;
+        deadline=now;
+      } else if(stable>=300 && hz===30) {
+        hz=peak;
+        stable=0;
+      }
+    }
+    const step=1000/hz;
+    if(!deadline || now-deadline>=step) deadline=now;
+    deadline+=step;
+    last=now;
+    return true;
+  }
   function stop(){cancelAnimationFrame(frame);frame=0;}
   function animate(now){
     frame=0;if(held||!visible||document.hidden)return;
-    if(now-last>=budget-2){last=now;paint((now-start)/1000);}
+    if(due(now)) paint((now-start)/1000);
     frame=requestAnimationFrame(animate);
   }
-  function resume(){if(!frame&&!held&&visible&&!document.hidden){last=-Infinity;frame=requestAnimationFrame(animate);}}
+  function resume(){if(!frame&&!held&&visible&&!document.hidden){deadline=pressure=stable=0;last=-Infinity;frame=requestAnimationFrame(animate);}}
   window.renderAt=function(seconds){
     if(!Number.isFinite(seconds))throw new TypeError('renderAt expects seconds as a finite number');
     held=true;stop();paint(seconds);return card;

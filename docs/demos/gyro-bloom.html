@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- Off-Axis Studio | Original procedural demo developed with OpenAI ChatGPT/Codex.
+<!-- Dimensional Cards | Original procedural demo developed with OpenAI ChatGPT/Codex.
      Design inspiration: MindDock / off-axis-demo (https://github.com/MindDock/off-axis-demo).
      See README and LICENSE. No upstream models or textures are redistributed. -->
 
@@ -44,8 +44,12 @@
   const rotX = a => [1,0,0,0, 0,cos(a),sin(a),0, 0,-sin(a),cos(a),0, 0,0,0,1];
   const rotY = a => [cos(a),0,-sin(a),0, 0,1,0,0, sin(a),0,cos(a),0, 0,0,0,1];
   const rotZ = a => [cos(a),sin(a),0,0, -sin(a),cos(a),0,0, 0,0,1,0, 0,0,0,1];
+  // Only transient draw matrices are pooled. Setup transforms can outlive a frame.
+  const scratch=[];
+  let cursor=-1;
   function multiply(a,b) {
-    const out = new Float32Array(16);
+    const out=cursor<0 ? new Float32Array(16) : (scratch[cursor++] ??= new Float32Array(16));
+    out.fill(0);
     for (let col=0; col<4; col++) for (let row=0; row<4; row++) {
       for (let k=0; k<4; k++) out[4*col+row] += a[4*k+row]*b[4*col+k];
     }
@@ -365,19 +369,19 @@
   }
   const meshes=()=>[petal(0),petal(0,true),petal(1),petal(1,true),petal(2),hub(),yoke(false),yoke(true),crystal(),orbit(0),orbit(1)];
   const eyeAt=t=>[2.30*sin(t),.82+.31*sin(t+.35),36+.75*cos(t)];
+    const petalLayers=[
+      {mesh:0, angles:[1.26,2.31],base:-1.02,r:.51,roll:.48,spin:.16},
+      {mesh:1, angles:[.60],base:-.97,r:.54,roll:.37,spin:.16},
+      {mesh:2, angles:[2.60,1.73],base:-.98,r:.40,roll:.37,spin:-.23},
+      {mesh:3, angles:[.92],base:-.94,r:.39,roll:.44,spin:-.23}
+    ];
   function pose(t){
     const root=translate(.12+.08*sin(t),-.055+.055*sin(2*t),-7.05+.08*cos(t));
     const bowl=multiply(root,rotX(.105+.021*sin(t)));
     const groups=[[],[],[],[],[]];
     // Each leaf pivots on a radial hinge. Opposite leaves are handed castings.
     // The near tier has shorter blades, leaving a window into the crystal.
-    const layers=[
-      {mesh:0, angles:[1.26,2.31],base:-1.02,r:.51,roll:.48,spin:.16},
-      {mesh:1, angles:[.60],base:-.97,r:.54,roll:.37,spin:.16},
-      {mesh:2, angles:[2.60,1.73],base:-.98,r:.40,roll:.37,spin:-.23},
-      {mesh:3, angles:[.92],base:-.94,r:.39,roll:.44,spin:-.23}
-    ];
-    for(const layer of layers)for(const bearing of layer.angles)for(const side of [-1,1]){
+    for(const layer of petalLayers)for(const bearing of layer.angles)for(const side of [-1,1]){
       const a=side*bearing+layer.spin*sin(t)+.095*cos(bearing*2.5);
       const flex=.047*sin(2*t+side*bearing)-.010*side+.035;
       const handed=[side,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1];
@@ -772,36 +776,57 @@
     };
   }
 
-  let drawFrame=initialize(), animation=0, heldTime=null, visible=true, last=-Infinity, quality=1, slow=0, fast=0;
-  const epoch=performance.now(), frameBudget=1000/30;
+  let drawFrame=initialize(), animation=0, heldTime=null, visible=true, last=-Infinity, quality=1;
+  const epoch=performance.now();
+  // Use a stable deadline on high-refresh displays. Drop missed slots,
+  // never render a backlog. Keep simultaneous gallery cards at 30 Hz.
+  const peak = window.self === window.top && gl ? 60 : 30;
+  let hz=peak, deadline=0, pressure=0, stable=0;
+  function due(now) {
+    if(now < deadline-1) return false;
+    const elapsed=now-last;
+    if(Number.isFinite(last)) {
+      const missed=elapsed>1350/hz;
+      pressure=missed ? pressure+2 : Math.max(0,pressure-1);
+      stable=missed ? 0 : stable+1;
+      if(pressure>=10) {
+        if(hz===60) hz=30;
+        else quality=Math.max(.7,quality-.1);
+        pressure=stable=0;
+        deadline=now;
+      } else if(stable>=300 && hz===30) {
+        if(quality<1) quality=Math.min(1,quality+.05); else hz=peak;
+        stable=0;
+      }
+    }
+    const step=1000/hz;
+    if(!deadline || now-deadline>=step) deadline=now;
+    deadline+=step;
+    last=now;
+    return true;
+  }
+  let displayWidth=canvas.clientWidth;
   function paint(seconds,exportFrame=false) {
     const dpr=exportFrame?Math.min(devicePixelRatio,2):Math.min(devicePixelRatio,1.5);
-    const w=Math.max(1,Math.round(Math.min(canvas.clientWidth*dpr,exportFrame?2880:1440)*(exportFrame?1:quality)));
+    const w=Math.max(1,Math.round(Math.min((exportFrame?canvas.clientWidth:displayWidth)*dpr,exportFrame?2880:1440)*(exportFrame?1:quality)));
     const h=Math.max(1,Math.round(w*370/1440));
     if(canvas.width!==w || canvas.height!==h){canvas.width=w;canvas.height=h;}
-    drawFrame(seconds);
+    cursor=0;
+    try { drawFrame(seconds); } finally { cursor=-1; }
   }
   function stop(){cancelAnimationFrame(animation);animation=0;}
   function advance(now) {
     animation=0;
     if(heldTime!==null||!visible||document.hidden||gl.isContextLost())return;
-    const elapsed=now-last;
-    if(elapsed>=frameBudget-2){
-      if(Number.isFinite(last)){
-        if(elapsed>46){slow++;fast=0;}else{slow=Math.max(0,slow-1);fast++;}
-        if(slow>=12&&quality>.70){quality=Math.max(.70,quality-.10);slow=fast=0;}
-        else if(fast>=240&&quality<1){quality=Math.min(1,quality+.05);slow=fast=0;}
-      }
-      last=now;paint((now-epoch)/1000);
-    }
+    if(due(now)) paint((now-epoch)/1000);
     animation=requestAnimationFrame(advance);
   }
-  function resume(){if(!animation&&heldTime===null&&visible&&!document.hidden&&!gl.isContextLost()){last=-Infinity;animation=requestAnimationFrame(advance);}}
+  function resume(){if(!animation&&heldTime===null&&visible&&!document.hidden&&!gl.isContextLost()){deadline=pressure=stable=0;last=-Infinity;animation=requestAnimationFrame(advance);}}
   window.renderAt=seconds=>{
     if(!Number.isFinite(seconds))throw TypeError('renderAt expects finite seconds');
     stop();heldTime=seconds;paint(seconds,true);
   };
-  new ResizeObserver(()=>{if(heldTime!==null&&!gl.isContextLost())paint(heldTime,true);}).observe(canvas);
+  new ResizeObserver(()=>{displayWidth=canvas.clientWidth;if(heldTime!==null&&!gl.isContextLost())paint(heldTime,true);}).observe(canvas);
   new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;if(visible)resume();else stop();}).observe(canvas);
   document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();else resume();});
   canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();stop();});
