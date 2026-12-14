@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- Dimensional Cards | Original procedural demo developed with OpenAI ChatGPT/Codex.
+<!-- Profile Cards | Original procedural demo developed with OpenAI ChatGPT/Codex.
      Design inspiration: MindDock / off-axis-demo (https://github.com/MindDock/off-axis-demo).
      See README and LICENSE. No upstream models or textures are redistributed. -->
 
@@ -25,7 +25,7 @@
 (() => {
   'use strict';
   const canvas = document.querySelector('canvas');
-  const gl = canvas.getContext('webgl2', {alpha:false, antialias:true, depth:true});
+  const gl = canvas.getContext('webgl2', {alpha:false, antialias:false, depth:false});
   if (!gl) {
     const message = document.createElement('p');
     message.textContent = 'Gyro Bloom requires WebGL 2.';
@@ -718,6 +718,41 @@
     }
     const scene=target(false),mirror=target(true),blurX=target(false),blurY=target(false);
     const depthTexture=gl.createTexture();
+    // Only the geometry pass needs MSAA. Resolve before sampling in post effects.
+    const samplesFor=format=>Array.from(gl.getInternalformatParameter(gl.RENDERBUFFER,format,gl.SAMPLES)||[]);
+    const depthSamples=samplesFor(gl.DEPTH_COMPONENT24);
+    const supported=samplesFor(gl.RGBA8).filter(n=>n>1&&n<=4&&depthSamples.includes(n)).sort((a,b)=>b-a);
+    let aa=null;
+    function sizeAA(w,h){
+      if(aa){
+        gl.deleteFramebuffer(aa.fbo);
+        gl.deleteRenderbuffer(aa.color);
+        gl.deleteRenderbuffer(aa.depth);
+        aa=null;
+      }
+      const samples=supported.find(n=>n*w*h<=1750000)||supported.find(n=>n*w*h<=3400000);
+      if(!samples)return;
+      const fbo=gl.createFramebuffer(),color=gl.createRenderbuffer(),depth=gl.createRenderbuffer();
+      gl.bindFramebuffer(gl.FRAMEBUFFER,fbo);
+      function attach(buffer,format,point){
+        gl.bindRenderbuffer(gl.RENDERBUFFER,buffer);
+        gl.renderbufferStorageMultisample(gl.RENDERBUFFER,samples,format,w,h);
+        gl.framebufferRenderbuffer(gl.FRAMEBUFFER,point,gl.RENDERBUFFER,buffer);
+      }
+      attach(color,gl.RGBA8,gl.COLOR_ATTACHMENT0);
+      attach(depth,gl.DEPTH_COMPONENT24,gl.DEPTH_ATTACHMENT);
+      if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)===gl.FRAMEBUFFER_COMPLETE)aa={fbo,color,depth};
+      else{
+        gl.deleteFramebuffer(fbo);
+        gl.deleteRenderbuffer(color);
+        gl.deleteRenderbuffer(depth);
+      }
+      gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+    }
+    function resolveTo(destination,w,h,mask){
+      gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,destination);
+      gl.blitFramebuffer(0,0,w,h,0,0,w,h,mask,gl.NEAREST);
+    }
     function resize(target,scale){
       const w=Math.max(1,Math.round(canvas.width*scale)),h=Math.max(1,Math.round(canvas.height*scale));
       if(w===target.w&&h===target.h)return;
@@ -736,6 +771,7 @@
         gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,target.depth);
       }
       check();
+      if(target===scene)sizeAA(w,h);
     }
     function bind(target){gl.bindFramebuffer(gl.FRAMEBUFFER,target.fbo);gl.viewport(0,0,target.w,target.h);}
     function texture(unit,tex){gl.activeTexture(gl.TEXTURE0+unit);gl.bindTexture(gl.TEXTURE_2D,tex);}
@@ -761,9 +797,11 @@
       gl.uniform3fv(u.eye,eye);gl.uniform1f(u.phase,t);gl.uniform2f(u.screen,scene.w,scene.h);
       texture(0,shadowTex);texture(1,null);gl.uniform1i(u.mirror,1);bind(mirror);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
       assembly(matrices,u.model);
-      bind(scene);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+      gl.bindFramebuffer(gl.FRAMEBUFFER,aa?aa.fbo:scene.fbo);gl.viewport(0,0,scene.w,scene.h);
+      gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
       texture(1,mirror.texture);gl.uniform1i(u.mirror,0);gl.uniformMatrix4fv(u.model,false,I);
       gl.bindVertexArray(shell.vao);gl.drawElements(gl.TRIANGLES,shell.count,shell.type,0);assembly(matrices,u.model);
+      if(aa)resolveTo(scene.fbo,scene.w,scene.h,gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
       gl.disable(gl.DEPTH_TEST);gl.bindVertexArray(full);
       gl.useProgram(filter);bind(blurX);texture(2,scene.texture);gl.uniform1i(fs.mode,0);
       gl.uniform2f(fs.stepUV,1.35/blurX.w,0);gl.drawArrays(gl.TRIANGLES,0,3);

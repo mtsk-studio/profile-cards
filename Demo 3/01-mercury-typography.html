@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="icon" href="data:,">
-<title>Mercury Typography · Dimensional Cards</title>
+<title>Mercury Typography · Profile Cards</title>
 <style>
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;background:#08090b;color:white}body{display:grid;place-items:center;overflow:hidden;font-family:system-ui,sans-serif}
 main{position:relative;width:min(100vw,350dvh);aspect-ratio:3.5;overflow:hidden;border-radius:clamp(0px,1.35vw,26px);background:radial-gradient(ellipse at 50% 80%,#42474d,#0b0c0f 75%);isolation:isolate}
@@ -16,11 +16,12 @@ output{position:absolute;right:52px;white-space:nowrap;font:500 12px system-ui;l
 @media(min-aspect-ratio: 25/10) and (max-aspect-ratio: 46/10){main{width:100vw;height:100dvh;aspect-ratio:auto}}
 [hidden]{display:none!important}
 main{container-type:inline-size}canvas{cursor:crosshair}
-#edit{position:absolute;left:clamp(3px,1vw,18px);bottom:clamp(3px,1vw,18px);display:flex;align-items:center;gap:6px}
-#edit button{position:static;color:#f6f8ff;background:#101318bc;width:38px;height:38px;border:1px solid #fff3}
-#edit button:hover{background:#303640}
-#edit input{width:min(14ch,55cqi);height:38px;border:1px solid #fff5;border-radius:9px;color:white;background:#101318f2;font:16px system-ui;padding:0 10px}
-#edit svg{width:16px;fill:none;stroke:currentColor;stroke-width:1.7}
+body.editable{align-content:center;gap:14px;overflow:auto;padding:12px 0}
+.editable main{width:min(100vw,calc((100dvh - 88px)*3.5));height:auto;aspect-ratio:3.5}
+@media(max-width:680px){.editable main{width:min(100vw,calc((100dvh - 88px)*2.3));aspect-ratio:2.3}}
+#edit{display:flex;align-items:center;gap:14px;color:#d0d8e1;font-size:14px}
+#word{width:min(25ch,63vw);height:44px;border:1px solid #fff4;border-radius:9px;color:white;background:#101318;font:16px system-ui;padding:0 12px}
+#word:focus-visible{outline:2px solid #9affdb}
 #notice{text-align:center;font:15px system-ui;color:#ddd}
 </style>
 </head>
@@ -28,11 +29,8 @@ main{container-type:inline-size}canvas{cursor:crosshair}
 <main>
 <canvas tabindex="0" aria-label="Mercury Typography. Drag through the word. Double-tap to scatter all the letters. Space pauses motion. R resets."></canvas>
 <button id="metal" aria-label="Silver. Switch to Gold"><i></i><output aria-live="polite">Silver</output></button>
-<div id="edit">
-<button type="button" aria-label="Edit text" title="Edit text" aria-expanded="false" aria-controls="word"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16 16 4q2-2 4 0t0 4L8 20l-5 1Z M14 6l4 4"/></svg></button>
-<input id="word" hidden aria-label="Card text" value="MTSK" maxlength="10" spellcheck="false" autocomplete="off">
-</div>
 </main>
+<label id="edit" hidden>Card text <input id="word" value="MTSK" placeholder="MTSK" dir="auto" spellcheck="false" autocomplete="off"></label>
 <script>
 'use strict'
 const $=s=>document.querySelector(s),cv=$('canvas'),dot=$('#metal'),stage=$('main')
@@ -122,17 +120,21 @@ function program(v,f){
 // and coalesce before their centers connect.
 const stamp=program(shared+`
 layout(location=0)in vec4 blob;
+layout(location=1)in float detail;
+out float mark;
 out vec2 st;
 void main(){
+ mark=detail;
  st=vec2((gl_VertexID&1)==0?-1.:1.,gl_VertexID<2?-1.:1.);
  vec2 p=blob.xy+st*vec2(blob.z,blob.w)*1.76;
  gl_Position=vec4(p/vec2(asp,1.),0,1);
 }`,shared+`
+in float mark;
 in vec2 st;
 out vec4 frag;
 void main(){
  float q=max(0.,1.-dot(st,st));
- frag=vec4(q*q*q,q*q*q*q,q*q,1.);
+ frag=vec4(q*q*q,q*q*q*mark*.14,q*q*q*.14,1.);
 }`)
 const puddle=program(screen,studio+`
 uniform sampler2D field;
@@ -153,14 +155,20 @@ void main(){
   bg+=.065*exp(-sq((p.y+.85)*6.)-sq(p.x*.5));
  float shadow=density(uv+vec2(-.004,.021),2.3+scale)*.65+density(uv+vec2(-.004,.05),3.4+scale)*.42;
  bg*=1.-min(.84,shadow);
+ // Carry glyph shading with the droplets, even when the type scatters.
+ vec2 relief=textureLod(field,uv,scale+.6).gb;
+ float ink=relief.x/max(relief.y,.004);
+ vec2 bevel=vec2(dFdx(ink),dFdy(ink))*min(3.,view.y/160.);
  if(z<border-aa){frag=outputColor(bg);return;}
  vec2 g;
   g=slope(uv,scale+1.25)*.52+slope(uv,scale+2.5)*.85+slope(uv,scale+3.6)*.54+slope(uv,scale+4.6)*.42;
   g+=.058*vec2(sin(7.*p.x+2.*p.y+t),cos(6.*p.y+2.*p.x-t*.91));
+ g+=bevel*.86;
  vec3 n=normalize(vec3(g,.29+.39*smoothstep(.48,1.,z)));
  vec3 v=normalize(vec3(.35*ptr-p,7.5));
  vec3 c=chrome(v,n,vec3(p,z*.23),1.);
  c+=vec3(.11,.115,.12)*(1.-smoothstep(border,border+.15,z));
+ c*=1.-.84*smoothstep(.37,.84,ink);
  vec3 rgb=mix(bg,c,smoothstep(border-aa,border+aa,z));
  frag=outputColor(rgb);
 }`)
@@ -169,23 +177,46 @@ gl.bindTexture(gl.TEXTURE_2D,tex)
 for(const i of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,i,gl.CLAMP_TO_EDGE)
 gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR)
 gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR)
-const sprite=gl.createVertexArray(),buffer=gl.createBuffer(),positions=new Float32Array(4*12500)
+const sprite=gl.createVertexArray(),buffer=gl.createBuffer(),positions=new Float32Array(5*12500)
 gl.bindVertexArray(sprite);gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,positions.byteLength,gl.DYNAMIC_DRAW)
-gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,4,gl.FLOAT,false,0,0);gl.vertexAttribDivisor(0,1)
+gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,4,gl.FLOAT,false,20,0);gl.vertexAttribDivisor(0,1)
+gl.enableVertexAttribArray(1);gl.vertexAttribPointer(1,1,gl.FLOAT,false,20,16);gl.vertexAttribDivisor(1,1)
 gl.bindVertexArray(null)
 let asp=3.5,width=0,height=0,dirty=true
 let pointer=false,hold=false,mx=0,my=0,px=0,py=0,press=0,focus=0,lift=0,velocity=0,pitch=1,spacing=1
 let clock=0,previous=0,raf=0,paused=matchMedia('(prefers-reduced-motion:reduce)').matches,shown=true
-let letters=[],name='MTSK',amount=0
-function add(x,y,r,s=r){if(amount<12500){let j=4*amount++;positions[j]=x;positions[j+1]=y;positions[j+2]=r;positions[j+3]=s}}
+const params=new URLSearchParams(location.search)
+const segments=typeof Intl.Segmenter==='function'?new Intl.Segmenter(undefined,{granularity:'grapheme'}):null
+function limitText(str){
+ const units=segments?segments.segment(str):str
+ let result='',count=0
+ for(const unit of units){
+  if(++count>24)break
+  result+=segments?unit.segment:unit
+ }
+ return result
+}
+function cardText(value){
+ return limitText(value).trim().normalize('NFC')||'MTSK'
+}
+let letters=[],name=cardText(params.get('text')||''),amount=0
+function add(x,y,r,ink=0){
+ if(amount>=12500)return
+ const j=5*amount++
+ positions[j]=x;positions[j+1]=y;positions[j+2]=positions[j+3]=r;positions[j+4]=ink
+}
 function makeText(){
  const c=document.createElement('canvas'),ctx=c.getContext('2d',{willReadFrequently:true})
  c.width=1080;c.height=340
- ctx.font='900 290px "Arial Black", Arial, sans-serif'
- ctx.textAlign='center';ctx.fillStyle='white'
- const label=name.trim()||'MTSK',w=ctx.measureText(label).width
- let sc=min(1,1024/w)
- ctx.translate(540,170);ctx.scale(sc,sc);ctx.fillText(label,0,101)
+ ctx.font='900 260px "Arial Black", Arial, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", system-ui, sans-serif'
+ ctx.textAlign='left';ctx.fillStyle='white'
+ ctx.direction=/^[^\p{Letter}]*[\p{Script=Arabic}\p{Script=Hebrew}\p{Script=Syriac}\p{Script=Thaana}]/u.test(name)?'rtl':'ltr'
+ // Use the visible glyph bounds, including ascenders, descenders and marks.
+ const bounds=ctx.measureText(name)
+ const {actualBoundingBoxLeft:lft,actualBoundingBoxRight:rgt,actualBoundingBoxAscent:up,actualBoundingBoxDescent:down}=bounds
+ const sc=min(1024/max(1,lft+rgt),310/max(1,up+down))
+ ctx.translate(540,170);ctx.scale(sc,sc);ctx.fillText(name,(lft-rgt)/2,(up-down)/2)
+ cv.setAttribute('aria-label','Mercury Typography, '+name+'. Drag through the letters or double-tap to scatter. Space pauses motion. R resets.')
  const data=ctx.getImageData(0,0,1080,340).data
  let l=1080,r=0,top=340,b=0
  for(let i=3;i<data.length;i+=4)if(data[i]>120){
@@ -196,9 +227,12 @@ function makeText(){
  let step=max(.018/ratio,sqrt((r-l)*(b-top)/10600),1)
  letters=[]
  for(let j=top;j<=b;j+=step*.87)for(let i=l+((Math.round((j-top)/(step*.87))%2)*.5)*step;i<=r;i+=step){
-  if(data[4*(floor(j)*1080+floor(i))+3]<100)continue
+  const idx=4*(floor(j)*1080+floor(i))
+  if(data[idx+3]<100)continue
+  // Color emoji otherwise reduce to a single opaque silhouette.
+  const ink=1-(.299*data[idx]+.587*data[idx+1]+.114*data[idx+2])/255
   const a=(i-(r+l)/2)*ratio,h=((top+b)/2-j)*ratio
-  letters.push({a,h,x:a,y:h,r:step*ratio*1.13,phase:random()*6.28,seed:random(),vx:0,vy:0})
+  letters.push({a,h,ink,x:a,y:h,r:step*ratio*1.13,phase:random()*6.28,seed:random(),vx:0,vy:0})
  }
  if(paused){for(const p of letters)p.time=0}
  else explode(true)
@@ -229,7 +263,7 @@ function typography(dt){
   if(abs(p.x)>asp){p.vx*=-.59;p.x=clamp(p.x,-asp,asp)}
   if(abs(p.y)>1){p.vy*=-.59;p.y=clamp(p.y,-1,1)}
   let loose=clamp(6*hypot(p.a-p.x,p.h-p.y),0,1)
-  add(p.x,p.y,p.r*(1-loose*(.26+.46*p.seed)))
+  add(p.x,p.y,p.r*(1-loose*(.26+.46*p.seed)),p.ink*(1-loose))
  }
  for(let i=0;i<48;i++)add((i%2?1:-1)*asp*(.75+.21*abs(sin(i*47.72+clock*.09))),.87*sin(clock*.36+i*35),.009+.043*pow(abs(cos(i*3.2)),8))
 }
@@ -257,7 +291,7 @@ function renderDrops(){
  gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT)
  gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE)
  use(stamp);gl.bindVertexArray(sprite);gl.bindBuffer(gl.ARRAY_BUFFER,buffer)
- gl.bufferSubData(gl.ARRAY_BUFFER,0,positions,0,amount*4)
+ gl.bufferSubData(gl.ARRAY_BUFFER,0,positions,0,amount*5)
  gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,amount)
  gl.bindVertexArray(null);gl.disable(gl.BLEND);gl.bindFramebuffer(gl.FRAMEBUFFER,null)
  gl.generateMipmap(gl.TEXTURE_2D)
@@ -300,7 +334,7 @@ function wake(){
 function tick(now){
  raf=0
  if(document.hidden||!shown)return
- if(now<deadline-1.2){wake();return}
+ if(!paused&&now<deadline-1.2){wake();return}
  const elapsed=previous?now-previous:16
  previous=now
  if(hz===60){
@@ -323,23 +357,27 @@ function restart(){
  wake()
 }
 
-const input=$('#word'),edit=$('#edit button')
+const input=$('#word')
 let textTimer
-function changeText(){
- clearTimeout(textTimer)
- const next=input.value.trim()||'MTSK'
- if(next!==name){name=next;play();makeText()}
+function changeText(value){
+ const next=cardText(value)
+ if(next!==name){name=next;makeText();wake()}
 }
-function toggleText(open){
- input.hidden=!open
- edit.setAttribute('aria-expanded',String(open))
- if(open){input.focus();input.select()}else{changeText();edit.focus()}
+if(window===parent&&!params.has('text')){
+ document.body.classList.add('editable')
+ $('#edit').hidden=false
+ input.oninput=e=>{
+  clearTimeout(textTimer)
+  if(e.isComposing)return
+  const limited=limitText(input.value)
+  if(limited!==input.value)input.value=limited
+  textTimer=setTimeout(()=>changeText(input.value),150)
+ }
+ input.oncompositionend=()=>input.oninput({isComposing:false})
+ input.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)input.blur()}
 }
-edit.onclick=()=>toggleText(input.hidden)
-input.oninput=()=>{clearTimeout(textTimer);textTimer=setTimeout(changeText,125)}
-input.onkeydown=e=>{
- if(e.key==='Enter'||e.key==='Escape'){e.preventDefault();toggleText(false)}
-}
+const chosen=['silver','gold','copper'].indexOf(params.get('finish'))
+if(chosen>0){setMetal(chosen);tint=colors[chosen].slice();dot.classList.remove('show')}
 let lastTap=-Infinity,tapX=0,tapY=0
 function track(e){
  const r=cv.getBoundingClientRect()
@@ -398,7 +436,8 @@ window.addEventListener('message',event=>{
   setMetal(data.finish)
   dot.classList.remove('show')
  }
- paused=!!data.paused
+ if(typeof data.paused==='boolean')paused=data.paused
+ if(!params.has('text')&&typeof data.text==='string')changeText(data.text)
  if(data.action==='restart')restart()
  wake()
 })

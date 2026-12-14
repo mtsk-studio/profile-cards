@@ -1,6 +1,6 @@
-# How Dimensional Cards works
+# How the cards work
 
-This guide describes the approach used in the independent Dimensional Cards demos, with suggestions for building and optimizing new scenes. Demo 1 was inspired by [MindDock / off-axis-demo](https://github.com/MindDock/off-axis-demo).
+This guide describes the approach used in the independent Profile Cards demos, with suggestions for building and optimizing new scenes. Demo 1 was inspired by [MindDock / off-axis-demo](https://github.com/MindDock/off-axis-demo).
 
 ## 1. Scene and projection
 
@@ -65,7 +65,7 @@ Frame targets are budgets. Measure actual playback on the intended device, espec
 
 ## 5. Animated portfolio cards
 
-GitHub READMEs cannot run custom WebGL scenes. Capture deterministic frames and encode them as animated images instead. Dimensional Cards's published previews use 30 FPS, 16-second sequences, responsive AVIF sources and WebP fallback. Keep full-quality masters separately, compare encoded frames visually, and test real browser playback at desktop and mobile sizes. Preserve rounded-corner alpha in every frame (AVIF auxiliary alpha track or WebP alpha); verify the decoded alpha channel rather than assuming an RGB encode retains transparency. Avoid loading oversized images or rendering live WebGL for noninteractive previews.
+GitHub READMEs cannot run custom WebGL scenes. Capture deterministic frames and encode them as animated images instead. The published previews use 30 FPS, 16-second sequences, responsive AVIF sources and WebP fallback. Keep full-quality masters separately, compare encoded frames visually, and test real browser playback at desktop and mobile sizes. Preserve rounded-corner alpha in every frame (AVIF auxiliary alpha track or WebP alpha); verify the decoded alpha channel rather than assuming an RGB encode retains transparency. Avoid loading oversized images or rendering live WebGL for noninteractive previews.
 
 For ordinary websites, live WebGL is possible, but a pre-rendered image or video may be more efficient when no interaction is needed. Choose based on actual profiling and browser compatibility.
 

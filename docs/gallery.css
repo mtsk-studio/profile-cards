@@ -128,3 +128,24 @@ footer div{display:flex;gap:24px}
 }
 @media(max-width:355px){.intro img,#save svg{display:none}.controls{gap:4px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+#editor{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:8px 16px;margin:0 0 24px;padding:16px 20px;background:var(--paper);border:1px solid var(--line);border-radius:14px}
+#editor label{font-weight:600;font-size:15px}
+#word,#snippet{color:inherit;background:var(--page);border:1px solid #ffffff38;border-radius:9px;font:16px system-ui;padding:10px 12px;min-width:0;min-height:44px}
+#word:focus,#snippet:focus{outline:2px solid var(--mint);outline-offset:2px}
+#copy{display:flex;align-items:center;justify-content:center;gap:8px;font-weight:650;font-size:14px;min-height:44px;padding:0 16px;color:#0b1a19;background:var(--mint);border-radius:9px}
+#copy:hover{background:#beffea}
+#copy svg{width:17px;height:17px}
+#tip,#feedback{font-size:13px}
+#tip{grid-column:2;color:var(--muted)}
+#feedback{color:var(--mint);text-align:center;max-width:15ch}
+#feedback:empty{min-height:0}
+#snippet{grid-column:1/-1;font:14px var(--mono);resize:vertical}
+@media(max-width:760px){
+ #editor{padding:14px;gap:9px;grid-template-columns:minmax(0,1fr) auto}
+ #editor label,#tip,#feedback{grid-column:1/-1;text-align:left}
+ #feedback{max-width:none}
+ #feedback{max-width:none}
+ #feedback:empty{height:0;margin-top:-9px}
+ #copy{padding:0 10px}
+}

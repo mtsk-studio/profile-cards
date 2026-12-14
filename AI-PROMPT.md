@@ -11,8 +11,8 @@ If I have given no subject, offer three specific ideas and ask me to pick.
 Otherwise choose sensible defaults and proceed through implementation.
 
 Study the closest example and its projection code when accessible.
-https://github.com/mtsk-studio/dimensional-cards
-https://github.com/mtsk-studio/dimensional-cards/blob/main/TECHNIQUES.md
+https://github.com/mtsk-studio/profile-cards
+https://github.com/mtsk-studio/profile-cards/blob/main/TECHNIQUES.md
 For Demo 1 inspiration only — https://github.com/MindDock/off-axis-demo
 
 Choose the approach that fits my idea.

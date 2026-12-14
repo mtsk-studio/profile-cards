@@ -4,8 +4,15 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#090c10">
-  <meta name="description" content="Explore MTSK Studio’s animated 3D cards. Preview mechanical scenes, illustrated worlds and interactive liquid metal, then download each card as a standalone HTML file.">
-  <title>Dimensional Cards · MTSK Studio</title>
+  <meta name="description" content="Standalone HTML cards for profiles, portfolios and websites. Explore animated illustrations, 3D mechanisms and interactive liquid metal.">
+  <meta property="og:title" content="Profile Cards · MTSK Studio">
+  <meta property="og:description" content="Standalone HTML cards for profiles, portfolios and websites. Explore animated illustrations, 3D mechanisms and interactive liquid metal.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://mtsk-studio.github.io/profile-cards/">
+  <meta property="og:image" content="https://mtsk-studio.github.io/profile-cards/share.png">
+  <meta property="og:image:alt" content="Profile Cards by MTSK Studio with three stacked glass cards">
+  <meta name="twitter:card" content="summary_large_image">
+  <title>Profile Cards · MTSK Studio</title>
   <link rel="icon" href="mark.svg" type="image/svg+xml">
   <link rel="stylesheet" href="gallery.css">
   <script defer src="gallery.js"></script>
@@ -24,7 +31,7 @@
     <div class="wrap strip">
       <a class="brand" href="#home"><img src="mark.svg" width="34" height="34" alt="">MTSK Studio</a>
       <nav aria-label="Collections"><a href="#home">Home</a></nav>
-      <a class="repo" href="https://github.com/mtsk-studio/dimensional-cards">
+      <a class="repo" href="https://github.com/mtsk-studio/profile-cards">
         <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor" stroke="none"><path d="M12 .7a11.5 11.5 0 0 0-3.64 22.41c.57.11.78-.24.78-.55v-2.15c-3.19.69-3.86-1.35-3.86-1.35-.52-1.33-1.28-1.68-1.28-1.68-1.04-.72.08-.7.08-.7 1.16.08 1.76 1.19 1.76 1.19 1.02 1.75 2.68 1.24 3.34.95.1-.74.4-1.24.73-1.52-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.29 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a10.98 10.98 0 0 1 5.76 0c2.2-1.49 3.16-1.18 3.16-1.18.64 1.59.24 2.76.12 3.05.74.8 1.18 1.83 1.18 3.09 0 4.42-2.69 5.39-5.26 5.68.42.36.78 1.06.78 2.14v3.13c0 .31.21.67.79.55A11.5 11.5 0 0 0 12 .7Z"/></svg>
         GitHub <svg aria-hidden="true"><use href="#open"/></svg>
       </a>
@@ -34,8 +41,8 @@
     <section id="landing">
       <div class="intro">
         <div>
-          <h1>Dimensional<br><span>Cards</span></h1>
-          <p>Animated 3D cards for profiles, portfolios and websites. <br>Each one fits in a single HTML file.</p>
+          <h1>Profile<br><span>Cards</span></h1>
+          <p>Animated illustrations, 3D scenes and interactive cards for your profile or website. Each fits in one HTML file.</p>
         </div>
         <img src="deck.svg" width="500" height="320" alt="" fetchpriority="high">
       </div>
@@ -81,10 +88,20 @@
           <a id="save" download><svg aria-hidden="true"><use href="#download"/></svg>Download HTML</a>
         </div>
       </div>
+      <div id="editor" hidden>
+        <label for="word">Card text</label>
+        <input id="word" value="MTSK" placeholder="MTSK" autocomplete="off" spellcheck="false" dir="auto" aria-describedby="tip">
+        <button type="button" id="copy" command="--copy" commandfor="snippet">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M15 5V4a1 1 0 0 0-1-1H5a2 2 0 0 0-2 2v10a1 1 0 0 0 1 1h1"/></svg>Copy embed
+        </button>
+        <p id="tip">Up to 24 characters. The embed shows your text without this editor.</p>
+        <span id="feedback" role="status"></span>
+        <textarea id="snippet" aria-label="HTML embed code" rows="4" readonly hidden></textarea>
+      </div>
       <div class="strip-cards" aria-label="Cards in this collection" role="group"></div>
     </section>
     <noscript>Enable JavaScript for the live gallery or open the standalone files on GitHub.</noscript>
   </main>
-  <footer class="wrap row"><span>© MTSK Studio</span><div><a href="https://github.com/mtsk-studio/dimensional-cards/blob/main/AI-PROMPT.md">Creation guide</a><a href="https://github.com/mtsk-studio/dimensional-cards/blob/main/LICENSE">MIT License</a></div></footer>
+  <footer class="wrap row"><span>© MTSK Studio</span><div><a href="https://github.com/mtsk-studio/profile-cards/blob/main/AI-PROMPT.md">Creation guide</a><a href="https://github.com/mtsk-studio/profile-cards/blob/main/LICENSE">MIT License</a></div></footer>
 </body>
 </html>
