@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>MTSK Studio · Interactive Mercury</title>
+<meta name="description" content="Drag through the liquid silver icon and MTSK lettering, or double-tap to scatter and reform them.">
+<link rel="icon" href="studio-silver.png">
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;background:#090b10;color:#f2f5fa;font:15px/1.5 system-ui,sans-serif}
+body{margin:0;min-height:100svh;display:grid;place-items:center}
+main{width:min(96vw,1560px,320svh)}
+figure{position:relative;isolation:isolate;margin:0;aspect-ratio:1440/370;border-radius:1.65% / 6.48%;overflow:hidden;background:
+ radial-gradient(ellipse at 42% 110%,#3c424d 0%,transparent 69%),
+ radial-gradient(ellipse at 54% 47%,#222632,#0a0c12 85%)}
+figure::after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;box-shadow:inset 0 0 0 1px #ffffff21}
+img,mercury-card,mercury-card iframe{display:block;width:100%;height:100%;position:absolute;inset:0}
+img{object-fit:cover}
+mercury-card{color-scheme:normal;filter:drop-shadow(0 .6vw .48vw #000a)}
+footer{display:flex;align-items:center;justify-content:space-between;gap:16px;color:#bfc5d0;padding:18px 2px 0}
+button{display:grid;place-items:center;width:42px;height:42px;flex:none;background:#151922;border:1px solid #ffffff35;border-radius:50%;color:inherit;cursor:pointer}
+button:hover{color:white;border-color:#ffffff87}
+svg{width:18px;height:18px;fill:currentColor}
+[hidden]{display:none}
+@media(max-width:600px){footer{font-size:13px;padding:12px 14px 0}}
+@media(max-aspect-ratio:1/1){main{width:100%}}
+@media(min-aspect-ratio:3/1){main{width:min(100vw,389.19dvh)}footer{display:none}}
+</style>
+<script src="mercury.js" defer></script>
+</head>
+<body>
+<main>
+  <figure aria-label="MTSK Studio">
+    <img src="mtsk-still.webp" alt="Silver MTSK Studio avatar and MTSK lettering">
+  </figure>
+  <footer>
+    <span id="hint">Drag through the silver. Double-tap to scatter it.</span>
+    <button type="button" aria-label="Pause" title="Pause" hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h4v16H6zm8 0h4v16h-4z"/></svg>
+    </button>
+  </footer>
+</main>
+<script>
+const poster = document.querySelector('img');
+const control = document.querySelector('button');
+const hint = document.querySelector('#hint');
+const motion = matchMedia('(prefers-reduced-motion: reduce)');
+let frame, paused = motion.matches;
+
+function setPause(value, notify = true) {
+  paused = value;
+  control.title = paused ? 'Resume' : 'Pause';
+  control.setAttribute('aria-label', control.title);
+  control.querySelector('path').setAttribute('d', paused ? 'M6 3l14 9-14 9z' : 'M6 4h4v16H6zm8 0h4v16h-4z');
+  if (notify) frame.contentWindow.postMessage({channel:'dimensional', action:'sync', paused}, location.origin);
+}
+function fallback() {
+  poster.hidden = false;
+  control.hidden = true;
+  if (frame) frame.parentElement.hidden = true;
+  hint.textContent = 'Enable WebGL 2 to interact with the silver.';
+}
+
+// Build one mask so a single drag can cross from the avatar into the word.
+async function artwork() {
+  const icon = new Image();
+  icon.src = 'studio.png';
+  await icon.decode();
+  const mask = document.createElement('canvas');
+  mask.width = 1440;
+  mask.height = 264;
+  const ctx = mask.getContext('2d');
+  // Visible bounds of the same transparent avatar used in the gallery header.
+  ctx.drawImage(icon, 151, 90, 338, 460, 0, 0, 194, mask.height);
+  ctx.globalCompositeOperation = 'source-in';
+  ctx.fillStyle = 'white';
+  ctx.fillRect(0, 0, mask.width, mask.height);
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.font = '900 300px "Arial Black", Arial, system-ui, sans-serif';
+  const text = 'MTSK';
+  const m = ctx.measureText(text);
+  const left = 288;
+  ctx.translate(left, 0);
+  ctx.scale((mask.width - left) / (m.actualBoundingBoxLeft + m.actualBoundingBoxRight),
+            mask.height / (m.actualBoundingBoxAscent + m.actualBoundingBoxDescent));
+  ctx.fillText(text, m.actualBoundingBoxLeft, m.actualBoundingBoxAscent);
+  return mask.toDataURL();
+}
+async function mount() {
+  if (!customElements.get('mercury-card')) return fallback();
+  const card = document.createElement('mercury-card');
+  card.setAttribute('mode','text');
+  card.setAttribute('finish','silver');
+  card.setAttribute('logo', await artwork());
+  document.querySelector('figure').append(card);
+  frame = card.querySelector('iframe');
+  frame.title = 'Interactive MTSK Studio avatar and MTSK lettering';
+  frame.addEventListener('load', () => {
+    const canvas = frame.contentDocument?.querySelector('canvas');
+    if (!canvas) return fallback();
+    function reveal() {
+      if (canvas.style.visibility === 'hidden') return;
+      observer.disconnect();
+      poster.hidden = true;
+      control.hidden = false;
+      canvas.setAttribute('aria-label','MTSK Studio. Drag to move the metal, double-tap to scatter, Space to pause, R to reset.');
+      setPause(paused);
+    }
+    const observer = new MutationObserver(reveal);
+    observer.observe(canvas,{attributes:true,attributeFilter:['style']});
+    reveal();
+    canvas.addEventListener('webglcontextlost', fallback);
+    canvas.addEventListener('webglcontextrestored', () => location.reload());
+  });
+  control.onclick = () => setPause(!paused);
+  motion.addEventListener('change', e => setPause(e.matches));
+  window.addEventListener('message', e => {
+    if (e.source === frame.contentWindow && e.origin === location.origin &&
+        e.data?.channel === 'card' && typeof e.data.paused === 'boolean') setPause(e.data.paused, false);
+  });
+}
+addEventListener('DOMContentLoaded', () => mount().catch(fallback));
+</script>
+</body>
+</html>
