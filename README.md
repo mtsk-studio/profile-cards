@@ -8,7 +8,7 @@
 </picture>
 </a>
 
-A collection of animated illustrations, 3D scenes and interactive liquid metal for profiles, portfolios and websites. Each card runs from one HTML file, with no external libraries or camera access. Demos 1 and 2 loop every 16 seconds. Demo 3 responds to your mouse or touch.
+20 animated cards for profiles, portfolios and websites. Each card runs offline from a single HTML file and needs no camera access. Demos 1 and 2 loop every 16 seconds. Demos 3 and 4 respond to mouse and touch.
 
 **[Browse the gallery](https://mtsk-studio.github.io/profile-cards/)** · [Create an off-axis scene](AI-PROMPT.md) · [Rendering techniques](TECHNIQUES.md)
 
@@ -44,10 +44,22 @@ Tap the corner dot to cycle between silver, gold and rose copper.
 | 04 | [Ferrofluid](Demo%203/04-ferrofluid.html) | Guide the magnetic peaks. Hold to lift them and pinch or scroll to change their spacing. |
 | 05 | [Mercury Rain](Demo%203/05-mercury-rain.html) | Drag one drop through the rain until it grows heavy enough to fall. |
 
+## [Demo 4 · Paper Kyoto](https://mtsk-studio.github.io/profile-cards/#demo4)
+
+Move your pointer or drag to look between the paper layers. Pinch or scroll to change the depth.
+
+| No. | Standalone HTML | Interaction |
+| --- | --- | --- |
+| 01 | [Kyoto After Rain](Demo%204/01-kyoto-after-rain.html) | Tap a lantern to switch it on or off. Brush the shop curtains and tap the wet stones to send out ripples. |
+| 02 | [The Thousand Gates](Demo%204/02-the-thousand-gates.html) | Scroll, pinch or drag vertically to travel through the gates. Hold still to bring on dusk. Swipe to scatter maple leaves. |
+| 03 | [Sakura in the Wind](Demo%204/03-sakura-in-the-wind.html) | Sweep through the branches to shake petals loose. Stir the fallen petals or tap the pond to call the koi. |
+| 04 | [The Origami Sky](Demo%204/04-the-origami-sky.html) | Drag the sun to change the light. Tap a crane to unfold it, then tap again to refold. Pinch or scroll to spread the layers. |
+| 05 | [Lanterns of the Floating City](Demo%204/05-lanterns-of-the-floating-city.html) | Tap the sky for fireworks or the water for a boat. Drag a lantern, or hold in the sky to grow and release one. |
+
 ## Use a card
 
-- **Offline** — Choose a card in the gallery and select **Download card**. Open the file directly in a browser. Demos 1 and 3 require WebGL 2. Demo 2 has a software fallback and a [local comparison page](Demo%202/index.html).
-- **Website** — Embed the standalone file in an iframe. Use a 1440 × 370 ratio for Demos 1 and 2. Mercury uses a 3.5:1 frame on desktop and a 2.3:1 frame on small screens.
+- **Offline** — Choose a card in the gallery and select **Download card**. Open the file directly in a browser. Demos 1, 3 and 4 require WebGL 2. Demo 2 has a software fallback and a [local comparison page](Demo%202/index.html).
+- **Website** — Embed the standalone file in an iframe. Use a 1440 × 370 ratio for Demos 1 and 2. Mercury uses a 3.5:1 frame on desktop and a 2.3:1 frame on small screens. Paper Kyoto uses 2.56:1 on desktop, 1.8:1 on tablets and 1.19:1 on phones.
 - **GitHub README** — Link an image to the live card. GitHub displays [exported previews](TECHNIQUES.md#5-animated-portfolio-cards) and does not run the embedded JavaScript.
 
 ### Customize Mercury Typography
@@ -78,4 +90,4 @@ Demo 1 was inspired by [MindDock’s Off-Axis Projection Demo](https://github.co
 
 MTSK Studio developed these scenes with OpenAI ChatGPT and Codex CLI. Astra generated Astra Axis, Meridian Drift and the first version of Gyro Bloom.
 
-The [MIT License](LICENSE) covers MTSK Studio’s original code. This collection includes no upstream models or textures.
+The [MIT License](LICENSE) covers MTSK Studio’s original code. Each Paper Kyoto file includes [Three.js](https://github.com/mrdoob/three.js) and its MIT license. This collection includes no upstream models or textures.

@@ -23,6 +23,13 @@ const cards = {
     ['03-living-mirror', 'Living Mirror', 'Tap or click for a ripple. Hold to raise the metal.'],
     ['04-ferrofluid', 'Ferrofluid', 'Move to guide the peaks. Hold to raise them. Pinch or scroll to change their spacing.'],
     ['05-mercury-rain', 'Mercury Rain', 'Drag a drop through the rain. Keep collecting until it gets too heavy and falls.']
+  ],
+  demo4: [
+    ['01-kyoto-after-rain', 'Kyoto After Rain', 'Tap a lantern to switch it on or off. Brush the shop curtains and tap the wet stones to send out ripples.'],
+    ['02-the-thousand-gates', 'The Thousand Gates', 'Scroll, pinch or drag vertically to travel through the gates. Hold still to bring on dusk. Swipe to scatter maple leaves.'],
+    ['03-sakura-in-the-wind', 'Sakura in the Wind', 'Sweep through the branches to shake petals loose. Stir the fallen petals or tap the pond to call the koi.'],
+    ['04-the-origami-sky', 'The Origami Sky', 'Drag the sun to change the light. Tap a crane to unfold it, then tap again to refold. Pinch or scroll to spread the layers.'],
+    ['05-lanterns-of-the-floating-city', 'Lanterns of the Floating City', 'Tap the sky for fireworks or the water for a boat. Drag a lantern, or hold in the sky to grow and release one.']
   ]
 };
 
@@ -240,7 +247,7 @@ function buildList(group) {
     art.src = 'covers/' + slug + '.webp';
     art.alt = '';
     art.width = 600;
-    art.height = active === 'demo3' ? 171 : 154;
+    art.height = active === 'demo4' ? 234 : active === 'demo3' ? 171 : 154;
     const label = document.createElement('span');
     const order = document.createElement('b');
     order.textContent = two(i+1);
