@@ -60,6 +60,40 @@ def check(browser, fallback):
     assert second.evaluate("!pointer && paused && finish === 1")
     page.locator("mercury-card").first.evaluate("card => {card.text='Hello';card.finish='copper'}")
     first.wait_for_function("name === 'Hello' && finish === 2")
+    card = page.locator("mercury-card").first
+    card.evaluate("""el => {
+        el.text = 'NOVA'
+        el.style.width = '240px'
+        el.style.setProperty('--mercury-ratio', '1')
+    }""")
+    first.wait_for_function("innerWidth===240 && innerHeight===240 && name==='NOVA' && cv.dataset.lines==='2'")
+    for w, h in [(240, 480), (700, 140), (350, 152), (350, 700)]:
+        card.evaluate("(el, [w,h])=>Object.assign(el.style,{width:w+'px',height:h+'px'})", [w,h])
+        first.wait_for_function("""([w,h])=>cv.clientWidth===w && cv.clientHeight===h &&
+          Math.abs(typesetAspect-w/h)<.005 && !dirty""", arg=[w,h])
+    card.evaluate("""el=>{
+        el.setAttribute('layout','vertical')
+        el.setAttribute('align','right')
+        el.setAttribute('padding','10')
+    }""")
+    first.wait_for_function("cv.dataset.lines==='4' && place.x===1 && place.inset===.1")
+    assert first.evaluate("letters.every(p=>Math.abs(p.a)<asp && Math.abs(p.h)<1) && letters.some(p=>p.a>.3)")
+    box = canvas.bounding_box()
+    page.touchscreen.tap(box["x"]+250,box["y"]+140)
+    page.touchscreen.tap(box["x"]+250,box["y"]+140)
+    first.wait_for_function("settleAt>clock+2.5")
+    card.evaluate("""el=>{
+        el.setAttribute('layout','horizontal')
+        el.setAttribute('valign','bottom')
+    }""")
+    first.wait_for_function("cv.dataset.lines==='1' && place.y===-1 && letters.every(p=>p.h<0)")
+    card.evaluate("""el=>{
+        el.removeAttribute('layout')
+        el.text = 'ABCDEFGHIJKLMNOPQRSTUVWX'
+    }""")
+    first.wait_for_function("name.length===24 && +cv.dataset.lines>3")
+    assert first.evaluate("letters.length>300 && letters.every(p=>Math.abs(p.a)<asp && Math.abs(p.h)<1)")
+    assert second.evaluate("name==='A & B' && finish===1 && !place.x && !place.y")
     assert not failed, failed
     print("Mercury passed:", canvas.get_attribute("data-renderer"))
     page.close()

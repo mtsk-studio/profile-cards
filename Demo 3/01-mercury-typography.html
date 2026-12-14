@@ -25,6 +25,13 @@ body.editable{align-content:center;gap:14px;overflow:auto;padding:12px 0}
 #word:focus-visible{outline:2px solid #9affdb}
 #notice{text-align:center;font:15px system-ui;color:#ddd}
 .bare,.bare body,.bare main{background:transparent}
+html[data-embed] main{width:100%;height:100%;aspect-ratio:auto;min-width:0;min-height:0}
+html[data-embed] body{grid-template:100% / 100%}
+@media(max-width:320px){
+ html[data-embed] button{width:clamp(24px,14vw,44px);height:clamp(24px,14vw,44px);top:0;right:0}
+ html[data-embed] i{width:clamp(9px,5vw,16px);height:clamp(9px,5vw,16px)}
+ html[data-embed] output{display:none}
+}
 #count{font:12px ui-monospace,monospace;position:absolute;right:10px;color:#b6bfcc;pointer-events:none}
 #edit{position:relative}
 #word{padding-right:60px}
@@ -220,6 +227,15 @@ let userPaused=false,settleAt=0,fieldReady=false
 function disturb(seconds=2){fieldReady=false;settleAt=max(settleAt,clock+seconds)}
 const params=new URLSearchParams(location.search)
 const saved=document.documentElement.dataset
+function placement({layout,align,valign,padding}){
+ return {
+  layout:layout==='vertical'||layout==='horizontal'?layout:'auto',
+  x:align==='left'?-1:align==='right'?1:0,
+  y:valign==='top'?1:valign==='bottom'?-1:0,
+  inset:padding!=null&&String(padding).trim()&&Number.isFinite(+padding)?clamp(+padding,0,40)/100:null
+ }
+}
+let place=placement(saved)
 for(const key of ['text','finish','mode'])if(!params.has(key)&&key in saved)params.set(key,saved[key])
 const bare=params.get('mode')==='text'
 if(bare){
@@ -259,9 +275,22 @@ function paintLabel(ctx,w,h){
    width:m.actualBoundingBoxLeft+m.actualBoundingBoxRight,height:m.actualBoundingBoxAscent+m.actualBoundingBoxDescent}
  }
  const full=measure(name)
- // Wrap wide words only when a single line would make the letters too small.
- const rows=full.width/max(1,full.height)>asp*2.92&&units.length>6?
-   (units.length>=19&&asp<2.8?3:2):1
+ // Keep the original banner breaks. For smaller aspect ratios, compare
+ // balanced rows of upright graphemes at the available width and height.
+ const vertical=place.layout==='vertical'
+ if(vertical)for(let i=units.length-1;i>=0;i--)if(!units[i].trim())units.splice(i,1)
+ let rows=1
+ if(vertical)rows=units.length
+ else if(place.layout==='auto'&&asp>=2.2){
+  if(full.width/max(1,full.height)>asp*2.92&&units.length>6)rows=units.length>=19&&asp<2.8?3:2
+ }else if(place.layout==='auto'&&(!rtl||name.includes(' '))){
+  let best=0
+  for(let n=1;n<=min(10,units.length);n++){
+   const span=full.width*Math.ceil(units.length/n)/units.length
+   const score=min(asp/max(1,span),1/(full.height*n+40*(n-1)))/(1+.035*(n-1))
+   if(score>best){best=score;rows=n}
+  }
+ }
  const lines=[]
  let start=0
  for(let i=0;i<rows;i++){
@@ -269,7 +298,7 @@ function paintLabel(ctx,w,h){
   if(i<rows-1){
    const middle=start+Math.round((units.length-start)/(rows-i))
    end=middle
-   for(let d=0;d<=Math.min(3,Math.floor(middle*.4));d++){
+   for(let d=0;!vertical&&d<=min(3,floor((middle-start)*.45));d++){
     const space=[middle-d,middle+d].find(j=>units[j]?.trim()===''&&units.slice(start,j).join('').trim()&&units.slice(j).join('').trim())
     if(space!==undefined){end=space+1;break}
    }
@@ -279,11 +308,13 @@ function paintLabel(ctx,w,h){
   start=end
  }
  const gap=40,total=lines.reduce((sum,m)=>sum+m.height+gap,-gap)
- const factor=min((w-64)/max(1,...lines.map(m=>m.width)),(h-48)/max(1,total))
+ const longest=max(1,...lines.map(m=>m.width))
+ const factor=min((w-64)/longest,(h-48)/max(1,total))
  ctx.translate(w/2,(h-total*factor)/2);ctx.scale(factor,factor)
  let y=0
  for(const m of lines){
-  ctx.fillText(m.text,m.left-m.width/2,y+m.up)
+  const offset=vertical?0:place.x*(longest-m.width)/2
+  ctx.fillText(m.text,offset+m.left-m.width/2,y+m.up)
   y+=m.height+gap
  }
  return lines.length
@@ -302,16 +333,24 @@ async function setLogo(source){
  if(rev!==logoRevision)return
  logo=image;makeText(false);wake()
 }
-let glyphMap=[1,1,0,0], detailScale=1, wideType=false
+let glyphMap=[1,1,0,0], detailScale=1, wideType=false, typesetAspect=0, typesetHeight=0
+let lastTypeset=0, reflowTimer
 function makeText(intro=true){
+ if(!asp)return
+ clearTimeout(reflowTimer)
+ lastTypeset=performance.now()
+ typesetAspect=asp
+ typesetHeight=cv.clientHeight
  fieldReady=false
  const c=document.createElement('canvas'),ctx=c.getContext('2d',{willReadFrequently:true})
- const w=c.width=1536,h=c.height=640
+ const upright=(!logo&&place.layout==='vertical')||asp<.85
+ const w=c.width=upright?768:1536,h=c.height=upright?1536:asp<2.2?1024:640
  let rows=1
  if(logo){
   const k=min((w-32)/logo.width,(h-32)/logo.height)
   ctx.drawImage(logo,(w-logo.width*k)/2,(h-logo.height*k)/2,logo.width*k,logo.height*k)
  }else rows=paintLabel(ctx,w,h)
+ cv.dataset.lines=rows
  cv.setAttribute('aria-label','Mercury Typography, '+(logo?'custom logo':name)+'. Drag to move the metal or double-tap to scatter. Space pauses motion. R resets.')
  const pixels=ctx.getImageData(0,0,w,h),data=pixels.data
  let left=w,right=0,top=h,bottom=0,dark=255,light=0
@@ -328,12 +367,29 @@ function makeText(intro=true){
   return
  }
  const wide=right-left,tall=bottom-top
- const ratio=min(asp*(rows>1||wide>tall*5?1.69:1.39)/max(1,wide),(rows>1?1.55:1.18)/max(1,tall))
+ const banner=asp>=2.2&&asp<=4.6&&place.inset===null&&place.layout==='auto'&&!place.x&&!place.y
+ // One scale for both axes. Translate the relief map and particle origins
+ // together so the shading stays registered during pointer interaction.
+ const pad=max(.015,place.inset??.10)*2*min(asp,1)
+ const roomX=banner?asp*(rows>1||wide>tall*5?1.69:1.39):2*(asp-pad)
+ // Reserve space for the finish switch only when artwork reaches its corner.
+ const roomHeight=banner?(rows>1?1.55:1.18):2*(1-pad)
+ let headroom=0
+ if(!bare&&!banner){
+  const scale=min(roomX/max(1,wide),roomHeight/max(1,tall))
+  const edgeX=(pad+(1-place.x)*(roomX-wide*scale)/2)*cv.clientHeight/2
+  const edgeY=(pad+(1-place.y)*(roomHeight-tall*scale)/2)*cv.clientHeight/2
+  const corner=dot.offsetWidth+dot.offsetTop
+  if(edgeX<corner&&edgeY<corner)headroom=clamp(2*corner/max(1,cv.clientHeight)-pad,0,roomHeight*.25)
+ }
+ const roomY=roomHeight-headroom
+ const ratio=min(roomX/max(1,wide),roomY/max(1,tall))
  wideType=rows>1||wide>tall*5
- detailScale=clamp(tall*ratio/rows,.42,1)
+ detailScale=clamp(tall*ratio/rows,.12,1)
  const complex=logo||rows>1||/\p{Extended_Pictographic}|\p{Regional_Indicator}/u.test(name)||wide>tall*5
- const step=max(flat?sqrt(wide*tall/7200):1,(complex?.010:.016)/ratio,sqrt(wide*tall/(complex?23000:12000)),1)
- const cx=(right+left)/2,cy=(top+bottom)/2
+ const step=max(flat?sqrt(wide*tall/7200):1,(complex?.010:.016)*min(1,asp,detailScale*2)/ratio,sqrt(wide*tall/(complex?23000:12000)),1)
+ const cx=(right+left-place.x*(roomX/ratio-wide))/2
+ const cy=(top+bottom+place.y*(roomY/ratio-tall)-headroom/ratio)/2
  // Store an exact relief map for settled metal. Monochrome logos use the
  // entire silhouette as polished metal, even when the supplied ink is black.
  for(let i=0;i<data.length;i+=4){
@@ -372,7 +428,7 @@ function explode(intro=false){
  }
 }
 function typography(dt,isolated=bare){
- const drag=hold?.43:.31
+ const drag=(hold?.43:.31)*min(1,asp)
  const looseDecay=exp(-2.7*dt),boundDecay=exp(-8.6*dt)
  for(const p of letters){
   const dx=p.x-px,dy=p.y-py,d2=dx*dx+dy*dy,free=clock<p.time
@@ -469,13 +525,19 @@ function setResolution(w,h){
 function resize(){
  const rect=cv.getBoundingClientRect()
  const a=rect.width/max(1,rect.height)
- if(a<.1||!rect.height)return
+ if(!a||!rect.height)return
  const factor=min(max(devicePixelRatio,1.25),2,1800/rect.width,1800/rect.height)
  const w=max(1,Math.round(factor*rect.width)),h=max(1,Math.round(factor*rect.height))
  if(w!==width||h!==height)setResolution(w,h)
- const prior=asp;asp=a;dirty=false
- if(abs(prior-asp)>.06){
-  makeText(!letters.length)
+ asp=a;dirty=false
+ // Avoid rasterizing a million-pixel mask at pointer speed during a resize.
+ // Preserve motion when the proportions are stable, and always fit the final size.
+ clearTimeout(reflowTimer)
+ const adjustCorner=!bare&&abs(typesetHeight-rect.height)>.08*rect.height
+ if(!typesetAspect||!letters.length)makeText(!letters.length)
+ else if(abs(typesetAspect-asp)>.005*asp||adjustCorner){
+  if(performance.now()-lastTypeset>85)makeText(false)
+  else reflowTimer=setTimeout(()=>{typesetAspect=0;dirty=true;wake()},90)
  }
 }
 function draw(dt){
@@ -530,7 +592,7 @@ function restart(){
  pointers.clear();hold=pointer=false
  clock=px=py=focus=lift=press=velocity=previous=deadline=0
  pitch=spacing=1;settleAt=0;fieldReady=false
- if(dirty){asp=0;resize()}else makeText()
+ if(dirty){typesetAspect=0;resize()}else makeText()
  wake()
 }
 
@@ -654,6 +716,13 @@ window.addEventListener('message',event=>{
  const data=event.data
  if(window===parent||event.source!==parent||data?.channel!=='dimensional')return
  if(data.action==='sync')subscribed=true
+ if(data.placement){
+  const next=placement(data.placement)
+  if(Object.keys(next).some(key=>next[key]!==place[key])){
+   place=next
+   makeText(false)
+  }
+ }
  if([0,1,2].includes(data.finish)&&finish!==data.finish){
   setMetal(data.finish)
   dot.classList.remove('show')

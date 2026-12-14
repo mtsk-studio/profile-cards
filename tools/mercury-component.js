@@ -12,16 +12,19 @@
   const image = value => typeof value === 'string' && value.length <= 4000000 &&
     /^data:image\/png;base64,[A-Za-z0-9+/]+=*$/.test(value) ? value : '';
 
+  const placement = ['layout','align','valign','padding'];
   class MercuryCard extends HTMLElement {
-    static observedAttributes = ['text', 'finish', 'mode', 'logo'];
+    static observedAttributes = ['text', 'finish', 'mode', 'logo', ...placement];
 
     // The same document is used for the live frame and portable HTML exports.
-    static documentFor({text, finish, mode, logo} = {}) {
+    static documentFor({text, finish, mode, logo, ...options} = {}) {
       const metal = finishes.includes(finish) ? finish : 'silver';
       const data = image(logo);
       const artwork = data ? 'data-logo="' + data + '"' : 'data-text="' + attr(text || 'MTSK') + '"';
       const attrs = artwork + ' data-finish="' + metal + '" data-mode="' + (mode === 'text' ? 'text' : 'card') + '"';
-      return scene.replace('<html lang="en">', () => '<html lang="en" data-embed="1" ' + attrs + '>');
+      const settings = placement.filter(key => options[key] != null)
+        .map(key => ' data-' + key + '="' + attr(String(options[key])) + '"').join('');
+      return scene.replace('<html lang="en">', () => '<html lang="en" data-embed="1" ' + attrs + settings + '>');
     }
 
     #frame;
@@ -36,11 +39,15 @@
     set mode(value) { this.setAttribute('mode', value); }
     get logo() { return this.getAttribute('logo') || ''; }
     set logo(value) { this.setAttribute('logo', value); }
+    get placement() {
+      return Object.fromEntries(placement.map(key => [key, this.getAttribute(key)]));
+    }
 
     connectedCallback() {
       if (this.#frame) return;
       const f = this.#frame = document.createElement('iframe');
-      f.style.cssText = 'display:block;width:100%;aspect-ratio:var(--mercury-ratio,3.5);border:0;background:transparent;color-scheme:normal;pointer-events:auto';
+      if (getComputedStyle(this).display === 'inline') this.style.display = 'block';
+      f.style.cssText = 'display:block;width:100%;height:100%;aspect-ratio:var(--mercury-ratio,3.5);border:0;background:transparent;color-scheme:normal;pointer-events:auto';
       f.loading = 'lazy';
       f.addEventListener('load', () => {
         if (this.#frame !== f || !f.contentDocument?.querySelector('canvas')) return;
@@ -69,7 +76,7 @@
       this.#ready = this.#pending = false;
       this.#mode = this.mode;
       this.#frame.title = this.logo ? 'Mercury logo' : 'Mercury lettering · ' + this.text;
-      let html = MercuryCard.documentFor(this);
+      let html = MercuryCard.documentFor({text:this.text, finish:this.finish, mode:this.mode, logo:this.logo, ...this.placement});
       if (nonce) {
         const token = attr(nonce);
         html = html.replace(/<(script|style)>/g, (_, tag) => '<' + tag + ' nonce="' + token + '">');
@@ -86,7 +93,7 @@
       if (f.contentDocument?.URL !== 'about:srcdoc') return;
       f.contentWindow.postMessage({
         channel: 'dimensional', text: this.text, logo: image(this.logo),
-        finish: Math.max(0, finishes.indexOf(this.finish))
+        finish: Math.max(0, finishes.indexOf(this.finish)), placement:this.placement
       }, location.origin === 'null' ? '*' : location.origin);
     }
   }
