@@ -730,7 +730,10 @@
         gl.deleteRenderbuffer(aa.depth);
         aa=null;
       }
-      const samples=supported.find(n=>n*w*h<=1750000)||supported.find(n=>n*w*h<=3400000);
+      // Never raise the sample count when the frame scheduler reduces resolution.
+      const budget=quality<.85?0:quality<1?1700000:1750000;
+      const samples=supported.find(n=>n*w*h<=budget&&(quality>=1||n<=2))
+        ||(quality===1&&supported.length===1&&supported[0]*w*h<=3400000?supported[0]:0);
       if(!samples)return;
       const fbo=gl.createFramebuffer(),color=gl.createRenderbuffer(),depth=gl.createRenderbuffer();
       gl.bindFramebuffer(gl.FRAMEBUFFER,fbo);
