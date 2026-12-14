@@ -47,50 +47,151 @@ for (const link of document.querySelectorAll('.collections > a')) {
 const count = [...groups.values()].reduce((sum, group) => sum + group.items.length, 0);
 $('#total').textContent = groups.size + ' demos  /  ' + count + ' cards';
 
-const word = $('#word');
-const editor = $('#editor');
-const snippet = $('#snippet');
-const statusText = $('#feedback');
-const segmenter = typeof Intl.Segmenter === 'function' ? new Intl.Segmenter(undefined, {granularity:'grapheme'}) : null;
-let label = 'MTSK', typingTimer, feedbackTimer, lastMessage = '';
-
+const word = $('#word'), editor = $('#editor'), snippet = $('#snippet');
+const dialog = $('#embedDialog'), statusText = $('#feedback');
+const segmenter = typeof Intl.Segmenter === 'function' ? new Intl.Segmenter(undefined,{granularity:'grapheme'}) : null;
+let label = 'MTSK', logo = '', typingTimer, feedbackTimer, lastMessage = '', revision = 0;
+const metals = ['silver','gold','copper'];
+const escapeAttr = s => s.replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;').replaceAll('>','&gt;');
 function updateEmbed() {
   if (editor.hidden) return;
+  $('#metal').selectedIndex = finish;
   const url = new URL($('#save').getAttribute('href'), location.href);
-  url.searchParams.set('text', label);
-  if (finish) url.searchParams.set('finish', ['silver','gold','copper'][finish]);
+  if (!logo) url.searchParams.set('text',label);
+  if (finish) url.searchParams.set('finish',metals[finish]);
+  $('#standalone').hidden = !!logo;
   $('#standalone').href = url.href;
-  const src = url.href.replaceAll('&', '&amp;');
-  snippet.value = `<iframe title="Mercury Typography" src="${src}" loading="lazy" style="display:block;width:100%;aspect-ratio:3.5;border:0"></iframe>`;
-  snippet.hidden = true;
+  if (!dialog.open) return;
+  const bare = $('input[name="appearance"]:checked').value === 'text';
+  if (bare) url.searchParams.set('mode','text');
+  $('#only').textContent = logo ? 'Logo only' : 'Text only';
+  $('#format').disabled = !!logo;
+  if (logo) $('#format').value = 'tag';
+  const frameOnly = $('#format').value === 'frame';
+  const loader = new URL('mercury.js', location.href);
+  const data = logo ? 'logo="'+logo+'"' : 'text="'+escapeAttr(label)+'"';
+  snippet.value = frameOnly
+    ? `<iframe title="Mercury Typography"\n  src="${escapeAttr(url.href)}"\n  loading="lazy"\n  style="display:block;width:100%;aspect-ratio:3.5;border:0"></iframe>`
+    : `<script src="${loader.href}" defer></script>\n<mercury-card\n  ${data}\n  finish="${metals[finish]}"\n  mode="${bare?'text':'card'}"></mercury-card>`;
+  $('#embedHint').textContent = (bare ? 'Transparent background, no droplets or controls. ' : 'Full background, droplets and metal switch. ')+
+    (logo ? 'Your image is included in the code.' : frameOnly ? 'Use this if your site only allows iframes.' : 'Load the script once per page.');
   statusText.textContent = '';
 }
+$('#embed').onclick = () => { dialog.showModal(); updateEmbed(); };
+$('#close').onclick = () => dialog.close();
+dialog.onchange = updateEmbed;
+$('#metal').onchange = e => { finish=e.target.selectedIndex; updateEmbed(); send('sync'); };
 function editText() {
   clearTimeout(typingTimer);
   const units = segmenter ? segmenter.segment(word.value) : word.value;
   let result = '', count = 0;
   for (const unit of units) {
-    if (++count > 24) break;
+    if (count === 24) break;
     result += segmenter ? unit.segment : unit;
+    count++;
   }
-  if (count > 24) word.value = result;
+  if (word.value !== result) word.value = result;
+  $('#count').textContent = count + '/24';
   label = result.trim().normalize('NFC') || 'MTSK';
   updateEmbed();
-  typingTimer = setTimeout(() => send('text'), 150);
+  typingTimer = setTimeout(() => send('text'), 120);
 }
 word.addEventListener('input', event => { if (!event.isComposing) editText(); });
 word.addEventListener('compositionend', editText);
 word.addEventListener('keydown', event => { if (event.key === 'Enter' && !event.isComposing) word.blur(); });
+
+const notify = message => { $('#result').textContent = message; };
+function setArtwork(source, name) {
+  logo=source;
+  $('.field').hidden = $('#upload').hidden = !!logo;
+  $('#logoPreview').hidden = $('#clearLogo').hidden = !logo;
+  $('#fieldLabel').textContent = logo ? 'Logo' : 'Card text';
+  if (logo) $('#logoPreview img').src = logo;
+  else $('#logoPreview img').removeAttribute('src');
+  $('#logoPreview span').textContent = name;
+  notify(logo ? 'Processed locally. The embed includes a copy of your logo.' : '');
+  updateEmbed(); send('artwork');
+}
+async function importLogo(file) {
+  const token=++revision;
+  if (!file || !['image/png','image/jpeg','image/webp'].includes(file.type) || file.size>10485760) {
+    return notify('Choose a PNG, JPEG or WebP file up to 10 MB.');
+  }
+  try {
+    const bitmap=await createImageBitmap(file);
+    if (token!==revision || editor.hidden) { bitmap.close(); return; }
+    const canvas=document.createElement('canvas'), ctx=canvas.getContext('2d');
+    const scale=Math.min(1,960/bitmap.width,640/bitmap.height);
+    const w=canvas.width=Math.max(1,Math.round(bitmap.width*scale));
+    const h=canvas.height=Math.max(1,Math.round(bitmap.height*scale));
+    ctx.drawImage(bitmap,0,0,w,h); bitmap.close();
+    const pixels=ctx.getImageData(0,0,w,h), data=pixels.data;
+    // For a flat opaque background, use the four matching corners as a key.
+    const difference = i => Math.max(Math.abs(data[i]-data[0]),Math.abs(data[i+1]-data[1]),Math.abs(data[i+2]-data[2]));
+    const flat=[0,w-1,w*(h-1),w*h-1].every(i=>data[4*i+3]>250&&difference(4*i)<22);
+    let visible=false;
+    for(let i=0;i<data.length;i+=4) {
+      if(flat) data[i+3]*=Math.max(0,Math.min(1,(difference(i)-13)/30));
+      if(data[i+3]>110)visible=true;
+    }
+    if(!visible) return notify('No visible shape found. Try a transparent PNG.');
+    ctx.putImageData(pixels,0,0);
+    setArtwork(canvas.toDataURL('image/png'),file.name || 'Pasted logo');
+  } catch { notify('Unable to read this image. Try a transparent PNG.'); }
+}
+$('#upload').onclick=()=>$('#file').click();
+$('#file').onchange=e=>{ if(e.target.files[0]) importLogo(e.target.files[0]); e.target.value=''; };
+$('#clearLogo').onclick=()=>{ revision++; setArtwork('',''); word.focus(); };
+document.addEventListener('paste',e=>{
+  if(editor.hidden || dialog.open || !e.clipboardData?.files.length)return;
+  e.preventDefault(); importLogo(e.clipboardData.files[0]);
+});
+function downloadBlob(blob, name) {
+  const link=document.createElement('a');
+  link.href=URL.createObjectURL(blob); link.download=name;
+  document.body.append(link); link.click(); link.remove();
+  setTimeout(()=>URL.revokeObjectURL(link.href),30000);
+}
+let exportID=0, pending=null;
+function capture(type) {
+  if(pending)return;
+  const id=++exportID;
+  notify('Preparing image…');
+  pending={id,type,timer:setTimeout(()=>{pending=null;notify('Image unavailable. Wait for the card to load and try again.');},8000)};
+  send('capture',{type,id});
+}
+$('#png').onclick=()=>capture('image/png');
+$('#jpg').onclick=()=>capture('image/jpeg');
+function receiveImage(data) {
+  if(!pending||pending.id!==data.id)return;
+  clearTimeout(pending.timer);
+  const {type}=pending;
+  pending=null;
+  if(!(data.blob instanceof Blob) || data.blob.type!==type)return notify('Image unavailable. Check WebGL support.');
+  downloadBlob(data.blob,'mercury-'+(logo?'logo':'text')+'-'+metals[finish]+(type==='image/png'?'.png':'.jpg'));
+  notify('');
+}
+// Keep a customized standalone copy portable without a hosted asset or script.
+$('#save').addEventListener('click',async e=>{
+  if(editor.hidden || (!logo&&label==='MTSK'&&!finish))return;
+  e.preventDefault();
+  const file=e.currentTarget.href;
+  const attrs=(logo?'data-logo="'+logo+'" ':'')+'data-text="'+escapeAttr(logo?'MTSK':label)+'" data-finish="'+metals[finish]+'"';
+  try {
+    const response=await fetch(file);
+    if(!response.ok)throw Error();
+    const html=(await response.text()).replace('<html lang="en">',()=>'<html lang="en" '+attrs+'>');
+    downloadBlob(new Blob([html],{type:'text/html'}),'mercury-typography.html');
+  } catch { notify('Could not download the card. Check your connection and retry.'); }
+});
 
 async function copyEmbed() {
   clearTimeout(feedbackTimer);
   let message;
   try {
     await navigator.clipboard.writeText(snippet.value);
-    snippet.hidden = true;
     message = 'Embed copied';
   } catch {
-    snippet.hidden = false;
     snippet.focus();
     snippet.select();
     message = 'Copy blocked. Copy the selected code below.';
@@ -112,12 +213,13 @@ function announcePause() {
   toggle.setAttribute('aria-label', toggle.title);
   toggle.querySelector('use').setAttribute('href', paused ? '#resume' : '#pause');
 }
-function send(action) {
-  frame?.contentWindow?.postMessage({channel:'dimensional', action, paused, finish, text: editor.hidden ? undefined : label}, location.origin === 'null' ? '*' : location.origin);
+function send(action,extra={}) {
+  frame?.contentWindow?.postMessage({channel:'dimensional', action, paused, finish, ...extra, text: editor.hidden ? undefined : label, logo: !editor.hidden && (action==='artwork'||action==='sync') ? logo : undefined}, location.origin === 'null' ? '*' : location.origin);
 }
 window.addEventListener('message', event => {
   if (!frame || event.source !== frame.contentWindow || event.data?.channel !== 'card') return;
   const data = event.data;
+  if ('blob' in data) { receiveImage(data); return; }
   if ([0,1,2].includes(data.finish) && finish !== data.finish) {
     finish = data.finish;
     updateEmbed();
@@ -149,6 +251,8 @@ function buildList(group) {
 }
 
 function route() {
+  if (dialog.open) dialog.close();
+  if (pending) { clearTimeout(pending.timer); pending=null; notify(''); }
   const [id, slug] = location.hash.slice(1).split('/');
   const group = groups.get(id);
   const move = active !== undefined && active !== id;
@@ -180,6 +284,7 @@ function route() {
     $('#title').textContent = title;
     $('#hint').textContent = hint;
     $('#save').href = $('#standalone').href = src;
+    $('#standalone').hidden = false;
     editor.hidden = file !== '01-mercury-typography';
     updateEmbed();
     $('#save').download = file + '.html';
@@ -214,7 +319,7 @@ $('#restart').onclick = () => send('restart');
 $('#expand').hidden = !document.fullscreenEnabled;
 $('#expand').onclick = () => stage.requestFullscreen().catch(() => $('#standalone').click());
 document.addEventListener('keydown', e => {
-  if (e.target.matches('input,textarea') || !frame || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (dialog.open || e.target.matches('input,textarea,select') || !frame || e.metaKey || e.ctrlKey || e.altKey) return;
   if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
     e.preventDefault();
     const next = (selected + (e.key === 'ArrowRight' ? 1 : -1) + list.children.length) % list.children.length;

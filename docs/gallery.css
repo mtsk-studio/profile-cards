@@ -129,23 +129,47 @@ footer div{display:flex;gap:24px}
 @media(max-width:355px){.intro img,#save svg{display:none}.controls{gap:4px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 
-#editor{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:8px 16px;margin:0 0 24px;padding:16px 20px;background:var(--paper);border:1px solid var(--line);border-radius:14px}
-#editor label{font-weight:600;font-size:15px}
-#word,#snippet{color:inherit;background:var(--page);border:1px solid #ffffff38;border-radius:9px;font:16px system-ui;padding:10px 12px;min-width:0;min-height:44px}
-#word:focus,#snippet:focus{outline:2px solid var(--mint);outline-offset:2px}
-#copy{display:flex;align-items:center;justify-content:center;gap:8px;font-weight:650;font-size:14px;min-height:44px;padding:0 16px;color:#0b1a19;background:var(--mint);border-radius:9px}
-#copy:hover{background:#beffea}
-#copy svg{width:17px;height:17px}
-#tip,#feedback{font-size:13px}
-#tip{grid-column:2;color:var(--muted)}
-#feedback{color:var(--mint);text-align:center;max-width:15ch}
-#feedback:empty{min-height:0}
-#snippet{grid-column:1/-1;font:14px var(--mono);resize:vertical}
-@media(max-width:760px){
- #editor{padding:14px;gap:9px;grid-template-columns:minmax(0,1fr) auto}
- #editor label,#tip,#feedback{grid-column:1/-1;text-align:left}
- #feedback{max-width:none}
- #feedback{max-width:none}
- #feedback:empty{height:0;margin-top:-9px}
- #copy{padding:0 10px}
+#editor{margin:0 0 24px;padding:18px;background:var(--paper);border:1px solid var(--line);border-radius:14px;font-size:14px}
+.tools,.export,.files,#editor button,#logoPreview,#embedDialog fieldset,#embedDialog fieldset label{display:flex;align-items:center;gap:10px}
+#editor label{font-weight:600}
+.field,#logoPreview{position:relative;flex:1;min-width:0}
+#logoPreview img{object-fit:contain;border-radius:5px;background:#657080}
+#logoPreview span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#editor input:not([type=radio]),#editor select,#snippet,#editor button{border:1px solid #ffffff30;border-radius:9px;color:inherit;background:var(--page);padding:10px 12px;font:inherit;min-height:44px}
+#editor #word{width:100%;padding-right:63px;font-size:16px}
+#word[dir=auto]:dir(rtl){padding-right:12px!important;padding-left:63px!important}
+#word:dir(rtl)+#count{left:12px;right:auto}
+#count{position:absolute;right:12px;top:50%;transform:translateY(-50%);font:13px var(--mono);color:var(--muted);pointer-events:none}
+#editor button{justify-content:center;font-weight:600;gap:7px;white-space:nowrap}
+#editor button:hover{border-color:#ffffff70}
+#editor #copy,#editor #embed{background:var(--mint);color:#0b1a19;padding-inline:16px}
+#editor #copy:hover,#editor #embed:hover{background:#beffea}
+#editor :is(input,select,textarea):focus-visible{outline:2px solid var(--mint);outline-offset:2px}
+.export{justify-content:space-between;gap:25px;margin-top:14px}
+#editor p,.files span{color:var(--muted);font-weight:400;font-size:13px}
+#tip{max-width:64ch}
+#tip strong{color:var(--ink);font-weight:500}
+.files svg{width:16px;height:16px}
+.files span{font-size:12px}
+#feedback,#result{font-size:13px;color:var(--mint)}
+#result:not(:empty){margin-top:12px}
+#embedDialog{width:min(94vw,560px);padding:22px;border-radius:18px;background:var(--paper);color:var(--ink);border:1px solid #ffffff30;box-shadow:0 28px 60px #0009}
+#embedDialog::backdrop{background:#03070bc9}
+#editor #close{font-size:24px;width:44px;background:none;border:none;padding:0}
+#embedDialog fieldset{padding:0;margin:10px 0 0;border:none;gap:22px;flex-wrap:wrap}
+#embedDialog fieldset label{min-height:42px;cursor:pointer;gap:7px}
+#embedDialog legend{color:var(--muted);font-size:13px;padding:0}
+#embedDialog input{accent-color:var(--mint);margin:0;width:17px;height:17px}
+#embedHint{margin-bottom:16px}
+#editor #format{margin-left:12px}
+#editor #snippet{width:100%;display:block;margin:12px 0;resize:vertical;font:13px/1.55 var(--mono)}
+@media(max-width:930px){.tools,.export{flex-wrap:wrap}.field,#logoPreview{flex-basis:calc(100% - 95px)}.export{gap:12px}.files{width:100%}.files button{flex:1}#tip{max-width:none}.tools #embed{margin-left:auto}}
+@media(max-width:560px){
+ #editor{padding:12px}.tools,.files{gap:6px}#editor button,#editor select,#editor #embed{font-size:13px;padding-inline:9px}
+ #editor #metal{min-width:0;flex:1}#editor #fieldLabel{font-size:13px}
+ #editor button svg{display:none}.files span{font-size:11px}
+ #embedDialog{padding:14px}
 }
+@media(max-width:400px){#editor #embed{width:100%}.files button{flex-direction:column;gap:1px!important}}
+
+@media(max-width:500px){.tools #fieldLabel{width:100%}.field,#logoPreview{flex-basis:100%}}

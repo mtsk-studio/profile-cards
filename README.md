@@ -2,9 +2,9 @@
 
 <a href="https://mtsk-studio.github.io/profile-cards/">
 <picture>
-  <source media="(max-width: 767px)" type="image/avif" srcset="https://raw.githubusercontent.com/mtsk-studio/mtsk-studio/main/assets/dimensional-cards-mobile.avif">
-  <source type="image/avif" srcset="https://raw.githubusercontent.com/mtsk-studio/mtsk-studio/main/assets/dimensional-cards.avif">
-  <img src="https://raw.githubusercontent.com/mtsk-studio/mtsk-studio/main/assets/dimensional-cards.webp" width="100%" alt="Profile Cards - animated Gyro Bloom project preview">
+  <source media="(max-width: 767px)" type="image/avif" srcset="https://raw.githubusercontent.com/mtsk-studio/mtsk-studio/main/assets/profile-cards-mobile.avif">
+  <source type="image/avif" srcset="https://raw.githubusercontent.com/mtsk-studio/mtsk-studio/main/assets/profile-cards.avif">
+  <img src="https://raw.githubusercontent.com/mtsk-studio/mtsk-studio/main/assets/profile-cards.webp" width="100%" alt="Profile Cards — Mercury Typography, Gyro Bloom and Meridian Drift rotating through a stack of animated cards">
 </picture>
 </a>
 
@@ -38,7 +38,7 @@ Tap the corner dot to cycle between silver, gold and rose copper.
 
 | No. | Standalone HTML | Interaction |
 | --- | --- | --- |
-| 01 | [Mercury Typography](Demo%203/01-mercury-typography.html) | Enter your own text below the card. Drag through the letters or double-tap to scatter and reform the word. |
+| 01 | [Mercury Typography](Demo%203/01-mercury-typography.html) | Type a name, paste a logo or try an emoji. Drag through the letters or double-tap to scatter and reform the word. |
 | 02 | [Liquid Memory](Demo%203/02-liquid-memory.html) | Pull a drop apart, move the pieces and join them again. Pinch or scroll to resize the metal. |
 | 03 | [Living Mirror](Demo%203/03-living-mirror.html) | Tap for a ripple or hold to raise the surface. |
 | 04 | [Ferrofluid](Demo%203/04-ferrofluid.html) | Guide the magnetic peaks. Hold to lift them and pinch or scroll to change their spacing. |
@@ -46,26 +46,31 @@ Tap the corner dot to cycle between silver, gold and rose copper.
 
 ## Use a card
 
-- **Offline** — Choose a card in the gallery and select **Download HTML**. Open the file directly in a browser. Demos 1 and 3 require WebGL 2. Demo 2 has a software fallback and a [local comparison page](Demo%202/index.html).
+- **Offline** — Choose a card in the gallery and select **Download card**. Open the file directly in a browser. Demos 1 and 3 require WebGL 2. Demo 2 has a software fallback and a [local comparison page](Demo%202/index.html).
 - **Website** — Embed the standalone file in an iframe. Use a 1440 × 370 ratio for Demos 1 and 2. Mercury uses a 3.5:1 frame on desktop and a 2.3:1 frame on small screens.
 - **GitHub README** — Link an image to the live card. GitHub displays [exported previews](TECHNIQUES.md#5-animated-portfolio-cards) and does not run the embedded JavaScript.
 
-### Embed your own text
+### Customize Mercury Typography
 
-In [Mercury Typography](https://mtsk-studio.github.io/profile-cards/#demo3), enter a name or short phrase in **Card text**, choose a metal with the corner dot, then select **Copy embed**. Paste the HTML into a site that allows iframes from `mtsk-studio.github.io` and JavaScript inside them. The card stays interactive. Visitors see the text without an editor.
+Open [Mercury Typography](https://mtsk-studio.github.io/profile-cards/#demo3). Enter up to 24 characters or paste a logo, then choose **Silver**, **Gold** or **Rose copper**. Long names wrap to fit the card. Emoji details depend on the fonts on your device.
 
-This example displays **HELLO WORLD**. Replace `HELLO%20WORLD` with your URL-encoded text. Add `&amp;finish=gold` or `&amp;finish=copper` to start with a different finish.
+| Choose | What you get |
+| --- | --- |
+| **Download card** | An interactive HTML file with your design and finish. Open it offline or host it yourself. |
+| **PNG** | The assembled lettering or logo on a transparent background, without the side droplets. |
+| **JPEG** | A snapshot of the current scene with the background and droplets. |
+| **Copy embed** | A live card or just the interactive metal on a transparent background. |
+
+Use **Copy embed** to choose the appearance, then **Copy code**. Paste it wherever the card should appear. Load the script once per page.
 
 ```html
-<iframe
-  title="Mercury Typography"
-  src="https://mtsk-studio.github.io/profile-cards/demo3/01-mercury-typography.html?text=HELLO%20WORLD"
-  loading="lazy"
-  style="display:block;width:100%;aspect-ratio:3.5;border:0"
-></iframe>
+<script src="https://mtsk-studio.github.io/profile-cards/mercury.js" defer></script>
+<mercury-card text="Hello world" finish="gold" mode="card"></mercury-card>
 ```
 
-Short names give the clearest results. The card takes up to 24 characters and uses the visitor’s fonts, so scripts and emoji can vary by device. An empty value defaults to MTSK. Text travels in the public URL.
+Change `text` directly. For the metal, use `silver`, `gold` or `copper`. Set `mode="text"` for transparent lettering without the surrounding card or controls. If your site only allows iframes, select **Plain iframe** for a text design. Both options require WebGL 2 and permission to load a scripted frame from `mtsk-studio.github.io`.
+
+**Logos** work best as transparent PNGs. The editor also accepts JPEG and WebP files up to 10 MB and removes a matching flat background. Processing stays in the browser. Copied logo embeds include the image data, so the code can be long. Anyone who can view the page can access embedded text or images.
 
 ## Credits and attribution
 
