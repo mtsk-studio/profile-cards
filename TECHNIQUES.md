@@ -183,7 +183,25 @@ Use normalized device coordinates for a Three.js ray. Cosmic Rift centers the or
 | Website | A hosted HTML file in a titled iframe, or the [Mercury embed](README.md#customize-mercury-typography) | Use the [gallery ratios](README.md#use-a-card). Test on the receiving page with its real styles and embedding permissions. |
 | GitHub README | A preview image linked to the live scene | Test the image, destination link and fallback separately. GitHub does not execute the card script in Markdown. |
 
-The [Mercury loader](docs/mercury.js) resolves the scene relative to its own script URL. It passes text and finish through query parameters and sends embedded logo data to the frame after load. The copied code depends on the hosted script and frame. Use a customized HTML download for offline delivery. A transparent logo still needs pointer input. Check for a covering element, `inert` or `pointer-events: none` if the standalone version works but the embed is silent.
+### Mercury distribution
+
+The [component source](tools/mercury-component.js) and [standalone scene](Demo%203/01-mercury-typography.html) build into [mercury.js](mercury.js). Each element owns one lazy iframe. Its `srcdoc` includes styles, shaders, particle simulation, input and a Canvas 2D fallback. Text is escaped as attribute data. Artwork is a locally prepared PNG. No gallery URL or follow-up scene request is needed. Transparent mode caches the settled density field, caps idle refresh and wakes on pointer input. The renderer suspends work offscreen.
+
+The gallery keeps [a matching copy](docs/mercury.js) at the original Pages path and retains the old standalone scene URL for earlier iframe users. A Pages URL still depends on Pages. Migrate existing sites using the [README instructions](README.md#customize-mercury-typography). The default CDN snippet pins a full commit and checks its SHA-384 digest. A local copy or a self-contained iframe removes the external delivery dependency.
+
+**Host requirements**
+
+- Allow the script source and scripted frames. The component uses inline styles and script inside `srcdoc` and propagates a nonce supplied on its script tag. For strict policies, serve the exported HTML from an allowed origin with an appropriate policy. Logo data needs permission for PNG data URLs.
+- Use a container with real width. Avoid overlays, `inert` and `pointer-events: none` above the frame. A transparent card still needs hit testing.
+- A self-contained iframe uses `sandbox="allow-scripts"`. An editor that strips `srcdoc` needs the self-hosted iframe option. For several hosted designs, give each HTML file a distinct path.
+- Update text, mode, finish or logo with attributes or the matching properties. `mode="text"` removes the background for logos too. Press Space with the frame focused to pause or resume, or R to reset.
+
+**Publishing a new build**
+
+1. Edit the source files above. Run `node tools/build-mercury.mjs` from the repository root. The build writes the root file and both Pages mirrors. Run `node tools/build-mercury.mjs --check` to verify them and print the integrity digest.
+2. Commit the bundle and keep that commit reachable. Use its full Git commit ID for the jsDelivr URL. Confirm the served bytes match the bundle before updating the URL and integrity hash together in the README and gallery. Existing pinned snippets must stay unchanged.
+3. Run `python tools/test-mercury.py` with Python Playwright and its Chromium browser installed. It blocks external requests, checks independent instances and tests pointer and touch input with the normal renderer and the forced Canvas fallback. The test tools are not needed by visitors.
+4. Verify the generated snippets in a second origin with Pages blocked. Test two independent cards, special characters, a logo, transparency, touch, pointer movement, double-tap, resize, and WebGL disabled. For self-hosted options, block all remote requests. Keep the previous Pages paths available for users who have not migrated.
 
 ## Performance and recovery
 

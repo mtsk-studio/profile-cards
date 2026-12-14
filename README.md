@@ -10,7 +10,7 @@
 
 25 animated cards for profiles, portfolios and websites. Each card runs offline from a single HTML file and needs no camera access. Demos 1 and 2 loop every 16 seconds. Demos 3, 4 and 5 respond to mouse and touch.
 
-**[Browse the gallery](https://mtsk-studio.github.io/profile-cards/)** · [Create with AI](#create-with-ai) · [Card catalog](#card-catalog) · [Use a card](#use-a-card) · [Techniques](TECHNIQUES.md)
+**[Browse the gallery](https://mtsk-studio.github.io/profile-cards/)** · [Create with AI](#create-with-ai) · [Card catalog](#card-catalog) · [Use a card](#use-a-card) · [Embed Mercury](#customize-mercury-typography) · [Techniques](TECHNIQUES.md)
 
 [![Gyro Bloom](docs/covers/gyro-bloom.webp)](https://mtsk-studio.github.io/profile-cards/#demo1/gyro-bloom) | [![Meridian Drift](docs/covers/meridian-drift.webp)](https://mtsk-studio.github.io/profile-cards/#demo2/meridian-drift) | [![Mercury Typography](docs/covers/01-mercury-typography.webp)](https://mtsk-studio.github.io/profile-cards/#demo3) | [![Kyoto After Rain](docs/covers/01-kyoto-after-rain.webp)](https://mtsk-studio.github.io/profile-cards/#demo4) | [![Event Horizon](docs/covers/01-event-horizon.webp)](https://mtsk-studio.github.io/profile-cards/#demo5)
 :---: | :---: | :---: | :---: | :---:
@@ -104,7 +104,7 @@ Tap the corner dot to cycle between silver, gold and rose copper.
 
 | No. | Standalone HTML | Interaction |
 | --- | --- | --- |
-| 01 | [Mercury Typography](Demo%203/01-mercury-typography.html) | Type a name, paste a logo or try an emoji. Drag through the letters or double-tap to scatter and reform the word. |
+| 01 | [Mercury Typography](Demo%203/01-mercury-typography.html) | Type a name, paste a logo or try an emoji. Hover or drag through the letters or double-tap to scatter and reform the word. |
 | 02 | [Liquid Memory](Demo%203/02-liquid-memory.html) | Pull a drop apart, move the pieces and join them again. Pinch or scroll to resize the metal. |
 | 03 | [Living Mirror](Demo%203/03-living-mirror.html) | Tap for a ripple or hold to raise the surface. |
 | 04 | [Ferrofluid](Demo%203/04-ferrofluid.html) | Guide the magnetic peaks. Hold to lift them and pinch or scroll to change their spacing. |
@@ -136,7 +136,7 @@ Pinch or scroll to zoom. In a standalone card, press **Space** to pause or resum
 
 ## Use a card
 
-- **Offline** — Choose a card in the gallery and select **Download card**. Open the file directly in a browser. Demos 1, 3, 4 and 5 require WebGL 2 for animation. Cosmic Rift shows a still image when WebGL 2 is unavailable. Demo 2 has a software fallback and a [local comparison page](Demo%202/index.html).
+- **Offline** — Choose a card in the gallery and select **Download card**. Open the file directly in a browser. Demos 1, 3, 4 and 5 use WebGL 2. Mercury Typography also works with Canvas 2D. Cosmic Rift shows a still image when WebGL 2 is unavailable. Demo 2 has a software fallback and a [local comparison page](Demo%202/index.html).
 - **Website** — Embed the standalone HTML file in an iframe. Use the aspect ratios below to match the gallery.
 - **GitHub README** — Link an image to the live card. GitHub displays [exported previews](TECHNIQUES.md#capture-and-publish) and does not run the embedded JavaScript.
 
@@ -149,25 +149,51 @@ Pinch or scroll to zoom. In a standalone card, press **Space** to pause or resum
 
 ### Customize Mercury Typography
 
-Open [Mercury Typography](https://mtsk-studio.github.io/profile-cards/#demo3). Enter up to 24 characters or paste a logo, then choose **Silver**, **Gold** or **Rose copper**. Long names wrap to fit the card. Emoji details depend on the fonts on your device.
+[Open Mercury Typography](https://mtsk-studio.github.io/profile-cards/#demo3), enter up to 24 characters or paste a logo, and choose a metal. **Copy embed** lets you keep the card or show only your text or logo on a transparent background. The editor runs locally in your browser.
 
-| Choose | What you get |
-| --- | --- |
-| **Download card** | An interactive HTML file with your design and finish. Open it offline or host it yourself. |
-| **PNG** | The assembled lettering or logo on a transparent background, without the side droplets. |
-| **JPEG** | A snapshot of the current scene with the background and droplets. |
-| **Copy embed** | A live card or just the interactive metal on a transparent background. |
+**Hover, drag and double-click or double-tap work automatically.** Move through the metal to push it aside. Double-tap to scatter the whole design and watch it reform. No extra cursor script or extension is needed on a website that supports the embed.
 
-Use **Copy embed** to choose the appearance, then **Copy code**. Paste it wherever the card should appear. Load the script once per page.
+#### Add Mercury to a website
+
+Paste this into your HTML. Include the script once per page, even if you add several cards.
 
 ```html
-<script src="https://mtsk-studio.github.io/profile-cards/mercury.js" defer></script>
+<script defer src="https://cdn.jsdelivr.net/gh/mtsk-studio/profile-cards@058dc3b52bcff04c6d389eb1fe7d12af98a9eaee/mercury.js"
+  integrity="sha384-hHw7Lo0Eqms6tKGHWebHzgOCManZvgIvNok2A8tjlcV/O76lcBRmXe+TdvX5AV9J"
+  crossorigin="anonymous"></script>
 <mercury-card text="Hello world" finish="gold" mode="card"></mercury-card>
 ```
 
-Change `text` directly. For the metal, use `silver`, `gold` or `copper`. Set `mode="text"` for transparent lettering without the surrounding card or controls. If your site only allows iframes, select **Plain iframe** for a text design. Both options require WebGL 2 and permission to load a scripted frame from `mtsk-studio.github.io`.
+Edit `text`, choose `silver`, `gold` or `copper` for `finish`, and use `mode="text"` for the transparent version. The element fills its container. Set `--mercury-ratio` on the element to change the default aspect ratio of 3.5. Long names wrap. Emoji details depend on the device's fonts.
 
-**Logos** work best as transparent PNGs. The editor also accepts JPEG and WebP files up to 10 MB and removes a matching flat background. Processing stays in the browser. Copied logo embeds include the image data, so the code can be long. Anyone who can view the page can access embedded text or images.
+This example loads [one file from a fixed GitHub commit](https://github.com/mtsk-studio/profile-cards/blob/058dc3b52bcff04c6d389eb1fe7d12af98a9eaee/mercury.js) through jsDelivr. It includes the renderer and builds the frame locally. It makes no requests to GitHub Pages. Gallery changes do not update a pinned embed. The integrity check verifies the script before it runs.
+
+#### Choose a delivery method
+
+| Copy embed option | When to use it |
+| --- | --- |
+| **Simple HTML** | Use the pinned script above. Your site must allow the CDN, the component and its scripted frame. |
+| **Self-contained iframe** | Paste the whole snippet into a custom HTML block. The frame carries the code and artwork in `srcdoc`. It needs no external host. Some editors strip inline scripts or limit snippet length. |
+| **Self-hosted JavaScript** | Select **Download mercury.js**, place it next to your page and copy the local script tag. One file serves all your cards. |
+| **Self-hosted iframe** | Select **Download HTML**, upload it to your own site and point `src` at that file. Useful when an editor requires an iframe URL. |
+
+For a site you want to keep independent of this repository and any CDN, **keep a local copy** of [mercury.js](mercury.js) and serve it with your site.
+
+```html
+<script defer src="./mercury.js"></script>
+<mercury-card text="MTSK" finish="silver" mode="text"></mercury-card>
+```
+
+**Upgrading an existing embed** — Replace the old Pages script tag with the entire new script tag above. Keep your existing `<mercury-card>` elements. For an old iframe that links to the gallery, replace the whole iframe using **Copy embed**. Older URLs still need the Pages site until you change them.
+
+The animation uses WebGL 2 when available and falls back to a simpler interactive Canvas renderer. Site policies can block scripts, inline frame content or embeds. GitHub READMEs support an exported image instead. [Embedding and maintenance notes](TECHNIQUES.md#mercury-distribution) cover hosting requirements and version updates.
+
+#### Artwork and export
+
+- **Logos** — Paste or upload a PNG, JPEG or WebP up to 10 MB. Transparent PNGs work best. The editor can remove a matching flat background. Copied logo snippets contain the image data, which is visible to anyone with the code.
+- **Download card** — Save the interactive card as a standalone HTML file.
+- **PNG** — Export assembled lettering or artwork on transparency without side droplets.
+- **JPEG** — Save a snapshot of the scene with the background and droplets.
 
 ## Credits and attribution
 
