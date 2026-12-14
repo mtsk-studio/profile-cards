@@ -1,78 +1,63 @@
-# Create your own Off-Axis scene with AI
+# Create an off-axis scene
 
-Copy the prompt below into your preferred coding AI. Replace the bracketed design brief with your own idea. Attach a reference image if you have one, and provide the [technical guide](TECHNIQUES.md) and any relevant demo source from this repository.
-
-## Reusable prompt
+Copy the block into a coding assistant and fill in the first line. A sketch or photo is optional. For a mechanical scene, attach [Gyro Bloom](Demo%201/gyro-bloom.html). For an illustrated banner, try [Meridian Drift](Demo%202/meridian-drift.html).
 
 ```text
-Create a self-contained, genuinely three-dimensional animated scene using
-HTML, JavaScript, WebGL 2 and GLSL. My design idea is:
+My idea — [subject, setting, colors, motion, text and intended use]
 
-[Describe the object, style, materials, colors, motion, intended use and
-reference image. For example: a floating mechanical flower with polished
-chrome petals and a luminous glass core.]
+Build an original, self-contained HTML scene that feels like a window
+into a world behind the screen. Use my brief and any attached references.
+If I have given no subject, offer three specific ideas and ask me to pick.
+Otherwise choose sensible defaults and proceed through implementation.
 
-Use Off-Axis Studio as a reference for automated perspective and procedural
-geometry:
+Study the closest example and its projection code when accessible.
 https://github.com/mtsk-studio/off-axis-studio
-
-Study the original Off-Axis Projection Demo by MindDock to understand the
-camera/frustum technique and the virtual window effect:
+https://github.com/mtsk-studio/off-axis-studio/blob/main/TECHNIQUES.md
 https://github.com/MindDock/off-axis-demo
 
-Use original geometry and materials. Respect upstream licenses and give
-clear attribution. Do not copy third-party models or textures without
-permission.
+Choose the approach that fits my idea.
+- Mechanical scene. Use WebGL 2 and GLSL. Model the silhouette and the
+  moving parts as real meshes. Show how parts connect and move around
+  their pivots. Use bevels, contact shadows and distinct surface finishes
+  so the object reads clearly at card size.
+- Illustrated banner. Reserve a fixed area for the title. Compose a
+  foreground landmark, an original 3D subject and distant scenery in a
+  clipped window. Cache the lettering and static artwork. Use depth,
+  atmospheric color and restrained texture to separate the layers.
+- If my idea combines both, explain the choice in one sentence and build it.
+  Use original assets. Credit references and respect their licenses.
 
-Requirements:
-- Build actual 3D meshes, not a flat image or a simulated 2D cutout.
-- Keep the screen aperture fixed. Animate an asymmetric camera frustum
-  using a smoothly moving virtual eye, without webcam or mouse input.
-- Create a deep chamber with distance-fading grids and a black background,
-  or adapt the chamber to my design brief.
-- Use depth testing, appropriate normals, reflective materials, lighting
-  and shadows. Use optional glow or glass effects only where useful.
-- Keep the entire object inside the aperture during every rotation phase,
-  with clearance from all walls. Verify bounds throughout the loop.
-- Use a seamless, deterministic animation loop, preferably 16 seconds,
-  with a renderAt(seconds) function for reproducible frames.
-- Default to a 1440 x 370 composition for a wide portfolio card; adapt
-  aspect ratio and resolution for my actual website layout.
-- Build and upload geometry once; reuse GPU buffers, textures, framebuffers
-  and typed arrays. Avoid high subdivisions on tiny parts and avoid
-  synchronous readback during normal playback.
-- Target stable 30 FPS (33.3 ms per frame) for animated cards; use elapsed
-  time for motion. Pause on hidden tabs and off-screen canvases with
-  visibilitychange and IntersectionObserver; resume safely on visibility.
-- Cap the live drawing buffer to the displayed size and a sensible DPR
-  and pixel budget. Use sustained frame-pressure measurements and
-  hysteresis to adjust internal resolution rather than resizing every
-  frame. Keep a separate deterministic full-quality export path.
-- Render reflections and soft bloom at appropriate lower resolutions.
-  Use separable horizontal/vertical blur instead of expensive 2D kernels;
-  avoid shadow passes for decorative emissive geometry that does not
-  materially affect shadows. Preserve glass, lighting and model detail.
-- Profile actual desktop and mobile playback, CPU/GPU frame times and
-  render-target memory. Test loop boundaries, context restoration,
-  visibility handling, and compare rendered frames against the reference.
-  Report quality/performance trade-offs and do not promise universal FPS.
-- Deliver working source files, test them in a real browser and provide
-  actual rendered previews. Report limitations rather than claiming
-  exact visual similarity without evidence.
+Keep the screen still while the eye moves.
+- Default to a responsive 1440 x 370 composition and a 16-second loop.
+  Adapt both to my brief. Use a scripted eye path without camera access.
+- Put the aperture at z = 0, the eye at (x,y,d) with d positive and
+  the scene behind the aperture. For half-width W, half-height H and
+  near distance n, use these off-center projection bounds
+  left = (-W-x)*n/d, right = (W-x)*n/d
+  bottom = (-H-y)*n/d, top = (H-y)*n/d.
+  Translate the view by (-x,-y,-d). Keep the view axes parallel to the
+  screen. A software renderer may use equivalent ray-plane projection.
+- Verify that the four aperture corners stay fixed throughout the loop.
+  Near and far landmarks should shift by different amounts. Keep the
+  subject clear of the border and lettering at every extreme.
+- Give the subject its own motion, distinct from the eye path. Drive
+  both from elapsed time with periodic functions. Expose renderAt(seconds)
+  for reproducible captures. Make the pose and velocity continuous at wrap.
 
-If this is for a GitHub README, export the animation as a compatible
-image sequence (responsive animated AVIF with WebP fallback). Preserve
-transparent rounded corners in every encoded frame; verify alpha, duration
-and animation in a real browser. Do not
-expect GitHub to execute custom JavaScript or WebGL in a README.
+Deliver and verify.
+- Return a complete HTML file with inline CSS, JavaScript and assets.
+  It must open locally without a server or external downloads. Include
+  an accessible description, a reduced-motion still and a useful fallback
+  if the graphics context is unavailable or lost.
+- Target 30 FPS. Cache geometry and artwork, reuse render targets, cap
+  device pixel ratio and pause when hidden or off screen. Reduce internal
+  resolution only after sustained load. Keep capture quality independent.
+- Render at desktop and phone widths. Compare 0, 4, 8, 12 and 16 seconds
+  for the default loop. Check the last-to-first transition, clipping,
+  legibility, resize, pause and resume. Fix defects and repeat the tests.
+- For a GitHub profile, also export an animated WebP or AVIF with WebP
+  fallback. Preserve any requested transparent corners. Check the decoded
+  frames, duration and file size. Keep the standalone HTML as the master.
+- Supply the files and actual previews when possible. State which checks
+  ran and what remains untested. Never fabricate performance figures.
 ```
-
-## How to use it
-
-1. Copy the prompt and describe your own scene in the design brief.
-2. Give your AI this repository, the technical guide, the original MindDock repository and any visual references.
-3. Ask for a working standalone prototype. Inspect real rendered frames, then iterate on the model, materials and motion.
-4. Test performance and clearance before embedding it in a website. For a README, render an optimized animated image instead of embedding live WebGL.
-
-> [!NOTE]
-> You can also simply give your AI both repository links and your idea, and ask it to analyze the implementations and build a similar scene; that approach may work even better than using the prompt alone.

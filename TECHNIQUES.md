@@ -1,4 +1,4 @@
-# Technical techniques
+# How Off-Axis Studio works
 
 This guide describes the approach used in the independent Off-Axis Studio demos, with suggestions for building and optimizing new scenes. Credit for the original virtual-window concept and off-axis camera reference goes to [MindDock / off-axis-demo](https://github.com/MindDock/off-axis-demo).
 
@@ -15,7 +15,11 @@ For a screen centered on the world origin at z = 0, half-width W, half-height H,
 
 Use these bounds with a standard asymmetric perspective matrix and a view translation of (-ex, -ey, -d). The projected screen corners remain fixed. The geometry behind the screen moves with depth-dependent parallax.
 
-See the windowCamera and eyeAt functions in [Gyro Bloom](demos/gyro-bloom.html). MindDock's original demo uses real webcam-based head tracking and Three.js camera projection; these examples use a predetermined virtual-eye path instead.
+See the windowCamera and eyeAt functions in [Gyro Bloom](Demo%201/gyro-bloom.html). MindDock's original demo uses real webcam-based head tracking and Three.js camera projection; these examples use a predetermined virtual-eye path instead.
+
+### Two ways to draw the window
+
+[Demo 1](Demo%201) uses WebGL 2 for the full chamber. [Demo 2](Demo%202) clips a 3D viewport into a 1440 × 370 Canvas 2D composition. In [Meridian Drift](Demo%202/meridian-drift.html), follow `paint` from the cached stationery through the sky, projected meshes and grain. The title stays fixed. The scene uses WebGL when available and `drawSoftware` otherwise.
 
 ## 2. Geometry and appearance
 
@@ -44,7 +48,7 @@ For new implementations:
 
 ### Implemented optimizations (all ten demos)
 
-The optimized versions of [Monolith Relay](demos/monolith-relay.html) and [Gyro Bloom](demos/gyro-bloom.html) use a 30 FPS live playback target, a bounded drawing buffer (maximum live width 1440 pixels), adaptive resolution with sustained frame-pressure detection and hysteresis, and visibility-based suspension. The deterministic renderAt(seconds) path remains available for full-quality capture. Context loss and restoration are handled.
+The optimized versions of [Monolith Relay](Demo%201/monolith-relay.html) and [Gyro Bloom](Demo%201/gyro-bloom.html) use a 30 FPS live playback target, a bounded drawing buffer (maximum live width 1440 pixels), adaptive resolution with sustained frame-pressure detection and hysteresis, and visibility-based suspension. The deterministic renderAt(seconds) path remains available for full-quality capture. Context loss and restoration are handled.
 
 Monolith Relay replaces the original 49-tap full-resolution bloom with separable 7-tap blur passes at half resolution and reduces the mirror target to 70% linear resolution. The original metallic and glass materials remain. Gyro Bloom caps subdivisions on small collar details, reduces the mirror target and avoids selected decorative shadow submissions.
 
@@ -59,6 +63,10 @@ The live gallery mounts only nearby scenes and releases distant frames and their
 GitHub READMEs cannot run custom WebGL scenes. Capture deterministic frames and encode them as animated images instead. Off-Axis Studio's published previews use 30 FPS, 16-second sequences, responsive AVIF sources and WebP fallback. Keep full-quality masters separately, compare encoded frames visually, and test real browser playback at desktop and mobile sizes. Preserve rounded-corner alpha in every frame (AVIF auxiliary alpha track or WebP alpha); verify the decoded alpha channel rather than assuming an RGB encode retains transparency. Avoid loading oversized images or rendering live WebGL for noninteractive previews.
 
 For ordinary websites, live WebGL is possible, but a pre-rendered image or video may be more efficient when no interaction is needed. Choose based on actual profiling and browser compatibility.
+
+### Capture a repeatable loop
+
+Open one standalone scene and call `window.renderAt(4)` in the browser console to hold the four-second frame. Reload to resume live playback. For a 30 FPS export, capture frames 0 through 479 at `frame / 30` seconds. The frame at 16 seconds repeats the opening pose, so omit it from the export. Compare 0 and 16 for repeatability and inspect the transition from frame 479 to frame 0 for jumps.
 
 ## Attribution
 
