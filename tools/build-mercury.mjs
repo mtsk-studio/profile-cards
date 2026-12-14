@@ -16,4 +16,12 @@ for (const [file, data] of [
     if (read(file) !== data) throw Error('Out of date: ' + file);
   } else writeFileSync(fileURLToPath(new URL(file, root)), data);
 }
-console.log('sha384-' + createHash('sha384').update(bundle).digest('base64'));
+const digest = 'sha384-' + createHash('sha384').update(bundle).digest('base64');
+console.log(digest);
+if (process.argv.includes('--check')) {
+  const gallery = read('docs/gallery.js');
+  const pin = gallery.match(/https:\/\/cdn\.jsdelivr\.net\/gh\/mtsk-studio\/profile-cards@[a-f0-9]{40}\/mercury\.js/)?.[0];
+  if (!pin || !read('README.md').includes(pin) || ![gallery,read('README.md')].every(file => file.includes(digest))) {
+    throw Error('Update the Mercury commit URL and SHA-384 hash in README.md and docs/gallery.js together.');
+  }
+}

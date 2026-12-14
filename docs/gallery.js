@@ -18,7 +18,7 @@ const cards = {
     ['tidal-courier', 'Tidal Courier', 'A sailing vessel passes a lighthouse on a rocky coast.']
   ],
   demo3: [
-    ['01-mercury-typography', 'Mercury Typography', 'Drag through the letters or double-tap to scatter them. Tap the dot to change the metal.'],
+    ['01-mercury-typography', 'Mercury Typography', 'Hover or drag through the metal. Double-click or double-tap to scatter it.'],
     ['02-liquid-memory', 'Liquid Memory', 'Drag to split or join drops. Hold to move a whole drop. Pinch or scroll to resize.'],
     ['03-living-mirror', 'Living Mirror', 'Tap or click for a ripple. Hold to raise the metal.'],
     ['04-ferrofluid', 'Ferrofluid', 'Move to guide the peaks. Hold to raise them. Pinch or scroll to change their spacing.'],
@@ -67,30 +67,66 @@ const segmenter = typeof Intl.Segmenter === 'function' ? new Intl.Segmenter(unde
 let label = 'MTSK', logo = '', typingTimer, feedbackTimer, lastMessage = '', revision = 0;
 const metals = ['silver','gold','copper'];
 const escapeAttr = s => s.replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+// Commit and digest are a pair. The public snippet never follows main or the gallery URL.
+const mercuryURL = 'https://cdn.jsdelivr.net/gh/mtsk-studio/profile-cards@058dc3b52bcff04c6d389eb1fe7d12af98a9eaee/mercury.js';
+const mercuryIntegrity = 'sha384-hHw7Lo0Eqms6tKGHWebHzgOCManZvgIvNok2A8tjlcV/O76lcBRmXe+TdvX5AV9J';
+const frameStyle = 'display:block;width:100%;aspect-ratio:3.5;border:0;background:transparent;color-scheme:normal;pointer-events:auto';
+const embedOptions = () => ({
+  text: label, logo, finish: metals[finish],
+  mode: $('input[name="appearance"]:checked').value
+});
+function portableHTML() {
+  return customElements.get('mercury-card').documentFor(embedOptions());
+}
 function updateEmbed() {
   if (editor.hidden) return;
   $('#metal').selectedIndex = finish;
+  // This URL is only for the gallery's Open standalone card button.
   const url = new URL($('#save').getAttribute('href'), location.href);
   if (!logo) url.searchParams.set('text',label);
   if (finish) url.searchParams.set('finish',metals[finish]);
   $('#standalone').hidden = !!logo;
   $('#standalone').href = url.href;
   if (!dialog.open) return;
-  const bare = $('input[name="appearance"]:checked').value === 'text';
-  if (bare) url.searchParams.set('mode','text');
+
+  const {mode,finish:metal} = embedOptions();
+  const format = $('#format').value;
+  const file = $('#embedFile');
+  const hint = $('#embedHint');
   $('#only').textContent = logo ? 'Logo only' : 'Text only';
-  $('#format').disabled = !!logo;
-  if (logo) $('#format').value = 'tag';
-  const frameOnly = $('#format').value === 'frame';
-  const loader = new URL('mercury.js', location.href);
-  const data = logo ? 'logo="'+logo+'"' : 'text="'+escapeAttr(label)+'"';
-  snippet.value = frameOnly
-    ? `<iframe title="Mercury Typography"\n  src="${escapeAttr(url.href)}"\n  loading="lazy"\n  style="display:block;width:100%;aspect-ratio:3.5;border:0"></iframe>`
-    : `<script src="${loader.href}" defer></script>\n<mercury-card\n  ${data}\n  finish="${metals[finish]}"\n  mode="${bare?'text':'card'}"></mercury-card>`;
-  $('#embedHint').textContent = (bare ? 'Transparent background, no droplets or controls. ' : 'Full background, droplets and metal switch. ')+
-    (logo ? 'Your image is included in the code.' : frameOnly ? 'Use this if your site only allows iframes.' : 'Load the script once per page.');
+  file.hidden = !['local','hosted'].includes(format);
+  file.textContent = format === 'local' ? 'Download mercury.js' : 'Download HTML';
   statusText.textContent = '';
+  const frame = (content) => `<iframe title="Mercury ${logo?'logo':'lettering'}" loading="lazy"\n  style="${frameStyle}"\n  ${content}></iframe>`;
+  if (format === 'frame') {
+    hint.textContent = 'Paste the entire iframe. Everything is included, even offline. Your editor must allow srcdoc and scripts.';
+    snippet.value = frame('sandbox="allow-scripts"\n  srcdoc="' + escapeAttr(portableHTML()) + '"');
+  } else if (format === 'hosted') {
+    hint.textContent = 'Download the HTML and host it next to your page. Change src if you put it elsewhere.';
+    snippet.value = frame('src="./mercury-typography.html"');
+  } else {
+    const local = format === 'local';
+    const script = local ? '<script defer src="./mercury.js"></script>' :
+      `<script defer src="${mercuryURL}"\n  integrity="${mercuryIntegrity}"\n  crossorigin="anonymous"></script>`;
+    const data = logo ? 'logo="'+logo+'"' : 'text="'+escapeAttr(label)+'"';
+    hint.textContent = local
+      ? 'Save mercury.js next to your page. Include it once for all your cards. No external host is needed.'
+      : 'Paste this code into your site. Load the pinned script once per page. It works independently of the gallery.';
+    snippet.value = script + `\n<mercury-card\n  ${data}\n  finish="${metal}"\n  mode="${mode}"></mercury-card>`;
+  }
+  if (logo && format !== 'hosted') hint.textContent += ' The code includes your logo.';
+  snippet.scrollTop = snippet.scrollLeft = 0;
 }
+$('#embedFile').onclick = () => {
+  if ($('#format').value === 'hosted') {
+    downloadBlob(new Blob([portableHTML()],{type:'text/html'}),'mercury-typography.html');
+  } else {
+    const link = document.createElement('a');
+    link.href = $('#mercuryScript').src;
+    link.download = 'mercury.js';
+    document.body.append(link); link.click(); link.remove();
+  }
+};
 $('#embed').onclick = () => { dialog.showModal(); updateEmbed(); };
 $('#close').onclick = () => dialog.close();
 dialog.onchange = updateEmbed;
@@ -214,7 +250,7 @@ async function copyEmbed() {
   statusText.textContent = lastMessage = message;
   feedbackTimer = setTimeout(() => { statusText.textContent = ''; }, 4000);
 }
-if ('CommandEvent' in window) {
+if ('commandForElement' in HTMLButtonElement.prototype && 'CommandEvent' in window) {
   snippet.addEventListener('command', e => { if (e.command === '--copy') copyEmbed(); });
 } else {
   $('#copy').addEventListener('click', copyEmbed);
@@ -231,7 +267,7 @@ function send(action,extra={}) {
   frame?.contentWindow?.postMessage({channel:'dimensional', action, paused, finish, ...extra, text: editor.hidden ? undefined : label, logo: !editor.hidden && (action==='artwork'||action==='sync') ? logo : undefined}, location.origin === 'null' ? '*' : location.origin);
 }
 window.addEventListener('message', event => {
-  if (!frame || event.source !== frame.contentWindow || event.data?.channel !== 'card') return;
+  if (!frame || event.source !== frame.contentWindow || event.origin !== location.origin || event.data?.channel !== 'card') return;
   const data = event.data;
   if ('blob' in data) { receiveImage(data); return; }
   if ([0,1,2].includes(data.finish) && finish !== data.finish) {

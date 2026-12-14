@@ -14,9 +14,9 @@
   <meta name="twitter:card" content="summary_large_image">
   <title>Profile Cards · MTSK Studio</title>
   <link rel="icon" href="mark.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="gallery.css?v=cosmic-rift">
-  <script defer src="mercury.js"></script>
-  <script defer src="gallery.js?v=cosmic-rift"></script>
+  <link rel="stylesheet" href="gallery.css?v=mercury-058dc3b">
+  <script id="mercuryScript" defer src="mercury.js?v=058dc3b"></script>
+  <script defer src="gallery.js?v=mercury-058dc3b"></script>
 </head>
 <body>
   <svg width="0" height="0" fill="none" aria-hidden="true" style="position:absolute"><defs>
@@ -122,7 +122,7 @@
           <button id="embed" type="button" aria-haspopup="dialog">&lt;/&gt; &nbsp;Copy embed</button>
         </div>
         <div class="export">
-          <p id="tip">Enter your text, choose a metal, then select <strong>Copy embed</strong> to add it to your website. You can also paste a logo here.</p>
+          <p id="tip">Enter text or paste a logo, choose a metal, then select <strong>Copy embed</strong>. Hover, drag and double-tap are built in.</p>
           <div class="files">
             <button type="button" id="png"><svg aria-hidden="true"><use href="#download"/></svg>PNG <span>Transparent</span></button>
             <button type="button" id="jpg"><svg aria-hidden="true"><use href="#download"/></svg>JPEG <span>Full card</span></button>
@@ -136,10 +136,18 @@
             <label><input type="radio" name="appearance" value="card" checked> With card</label>
             <label><input type="radio" name="appearance" value="text"> <span id="only">Text only</span></label>
           </fieldset>
-          <p id="embedHint"></p>
-          <label for="format">Embed code</label>
-          <select id="format"><option value="tag">Simple HTML</option><option value="frame">Plain iframe</option></select>
-          <textarea id="snippet" aria-label="HTML embed code" rows="6" readonly spellcheck="false"></textarea>
+          <div class="delivery">
+            <label for="format">Format</label>
+            <select id="format" aria-describedby="embedHint">
+              <option value="tag">Simple HTML</option>
+              <option value="frame">Self-contained iframe</option>
+              <option value="local">Self-hosted JavaScript</option>
+              <option value="hosted">Self-hosted iframe</option>
+            </select>
+          </div>
+          <p id="embedHint" aria-live="polite"></p>
+          <button id="embedFile" type="button" hidden>Download HTML</button>
+          <textarea id="snippet" aria-label="HTML embed code" rows="7" readonly spellcheck="false" wrap="off" dir="ltr"></textarea>
           <div class="row"><span id="feedback" role="status"></span>
             <button type="button" id="copy" command="--copy" commandfor="snippet">Copy code</button>
           </div>
