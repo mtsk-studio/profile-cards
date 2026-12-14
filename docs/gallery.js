@@ -78,15 +78,37 @@ const embedOptions = () => ({
 function portableHTML() {
   return customElements.get('mercury-card').documentFor(embedOptions());
 }
+// Keep the preview in memory. Its Blob URL shares the gallery origin for capture.
+let previewURL, standaloneURL;
+function htmlFile(html) {
+  return new Blob([html], {type:'text/html;charset=utf-8'});
+}
+function mercuryPreview() {
+  if (!previewURL) {
+    // Only the default standalone version has its own text editor. Restore the
+    // original document root before the gallery sends the user's configuration.
+    const html = customElements.get('mercury-card').documentFor()
+      .replace(/<html lang="en" data-embed="1"[^>]*>/, '<html lang="en">');
+    previewURL = URL.createObjectURL(htmlFile(html));
+  }
+  return previewURL;
+}
+function cardHTML() {
+  return customElements.get('mercury-card').documentFor({text:label, logo, finish:metals[finish]});
+}
+function clearStandalone() {
+  if (standaloneURL) URL.revokeObjectURL(standaloneURL);
+  standaloneURL = null;
+}
 function updateEmbed() {
   if (editor.hidden) return;
   $('#metal').selectedIndex = finish;
-  // This URL is only for the gallery's Open standalone card button.
-  const url = new URL($('#save').getAttribute('href'), location.href);
-  if (!logo) url.searchParams.set('text',label);
-  if (finish) url.searchParams.set('finish',metals[finish]);
+  clearStandalone();
   $('#standalone').hidden = !!logo;
-  $('#standalone').href = url.href;
+  if (!logo) {
+    standaloneURL = URL.createObjectURL(htmlFile(cardHTML()));
+    $('#standalone').href = standaloneURL;
+  }
   if (!dialog.open) return;
 
   const {mode,finish:metal} = embedOptions();
@@ -111,7 +133,7 @@ function updateEmbed() {
     const data = logo ? 'logo="'+logo+'"' : 'text="'+escapeAttr(label)+'"';
     hint.textContent = local
       ? 'Save mercury.js next to your page. Include it once for all your cards. No external host is needed.'
-      : 'Paste this code into your site. Load the pinned script once per page. It works independently of the gallery.';
+      : 'Load Mercury once per page. jsDelivr serves the pinned file from GitHub. No other library is required.';
     snippet.value = script + `\n<mercury-card\n  ${data}\n  finish="${metal}"\n  mode="${mode}"></mercury-card>`;
   }
   if (logo && format !== 'hosted') hint.textContent += ' The code includes your logo.';
@@ -119,7 +141,7 @@ function updateEmbed() {
 }
 $('#embedFile').onclick = () => {
   if ($('#format').value === 'hosted') {
-    downloadBlob(new Blob([portableHTML()],{type:'text/html'}),'mercury-typography.html');
+    downloadBlob(htmlFile(portableHTML()),'mercury-typography.html');
   } else {
     const link = document.createElement('a');
     link.href = $('#mercuryScript').src;
@@ -222,17 +244,10 @@ function receiveImage(data) {
   notify('');
 }
 // Keep a customized standalone copy portable without a hosted asset or script.
-$('#save').addEventListener('click',async e=>{
-  if(editor.hidden || (!logo&&label==='MTSK'&&!finish))return;
+$('#save').addEventListener('click', e => {
+  if (editor.hidden || (!logo && label === 'MTSK' && !finish)) return;
   e.preventDefault();
-  const file=e.currentTarget.href;
-  const attrs=(logo?'data-logo="'+logo+'" ':'')+'data-text="'+escapeAttr(logo?'MTSK':label)+'" data-finish="'+metals[finish]+'"';
-  try {
-    const response=await fetch(file);
-    if(!response.ok)throw Error();
-    const html=(await response.text()).replace('<html lang="en">',()=>'<html lang="en" '+attrs+'>');
-    downloadBlob(new Blob([html],{type:'text/html'}),'mercury-typography.html');
-  } catch { notify('Could not download the card. Check your connection and retry.'); }
+  downloadBlob(htmlFile(cardHTML()), 'mercury-typography.html');
 });
 
 async function copyEmbed() {
@@ -352,6 +367,7 @@ if (customElements.get('mercury-card')) {
 }
 
 function route() {
+  clearStandalone();
   clearTimeout(homeTimer);
   homeTimer = null;
   if (dialog.open) dialog.close();
@@ -381,14 +397,14 @@ function route() {
     }
     selected = Math.max(0, group.items.findIndex(item => item[0] === slug));
     const [file, title, hint] = group.items[selected];
-    const src = group.path + '/' + file + '.html';
+    editor.hidden = file !== '01-mercury-typography';
+    const src = editor.hidden ? group.path + '/' + file + '.html' : mercuryPreview();
     document.title = title + ' · ' + group.label + ' · Profile Cards';
     $('#ordinal').textContent = two(selected+1) + ' / ' + two(group.items.length);
     $('#title').textContent = title;
     $('#hint').textContent = hint;
     $('#save').href = $('#standalone').href = src;
     $('#standalone').hidden = false;
-    editor.hidden = file !== '01-mercury-typography';
     updateEmbed();
     $('#save').download = file + '.html';
     [...list.children].forEach((a, i) => {

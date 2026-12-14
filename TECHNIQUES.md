@@ -187,7 +187,7 @@ Use normalized device coordinates for a Three.js ray. Cosmic Rift centers the or
 
 The [component source](tools/mercury-component.js) and [standalone scene](Demo%203/01-mercury-typography.html) build into [mercury.js](mercury.js). Each element owns one lazy iframe. Its `srcdoc` includes styles, shaders, particle simulation, input and a Canvas 2D fallback. Text is escaped as attribute data. Artwork is a locally prepared PNG. No gallery URL or follow-up scene request is needed. Transparent mode caches the settled density field, caps idle refresh and wakes on pointer input. The renderer suspends work offscreen.
 
-The gallery keeps [a matching copy](docs/mercury.js) at the original Pages path and retains the old standalone scene URL for earlier iframe users. A Pages URL still depends on Pages. Migrate existing sites using the [README instructions](README.md#customize-mercury-typography). The default CDN snippet pins a full commit and checks its SHA-384 digest. A local copy or a self-contained iframe removes the external delivery dependency.
+The gallery loads [a copy of the bundle](docs/mercury.bundle.js) for the preview, header and downloads. It creates the Typography scene in memory. **Copy embed** uses the [public component](mercury.js) or a portable document, independently of the preview. The default CDN snippet pins a full commit and checks its SHA-384 digest. A local copy or a self-contained iframe removes the external delivery dependency.
 
 **Host requirements**
 
@@ -198,10 +198,10 @@ The gallery keeps [a matching copy](docs/mercury.js) at the original Pages path 
 
 **Publishing a new build**
 
-1. Edit the source files above. Run `node tools/build-mercury.mjs` from the repository root. The build writes the root file and both Pages mirrors. Run `node tools/build-mercury.mjs --check` to verify them and print the integrity digest.
+1. Edit the source files above. Run `node tools/build-mercury.mjs` from the repository root. The build writes the root file and the gallery bundle. Run `node tools/build-mercury.mjs --check` to verify them and print the integrity digest.
 2. Commit the bundle and keep that commit reachable. Use its full Git commit ID for the jsDelivr URL. Confirm the served bytes match the bundle before updating the URL and integrity hash together in the README and gallery. Existing pinned snippets must stay unchanged.
 3. Run `python tools/test-mercury.py` with Python Playwright and its Chromium browser installed. It blocks external requests, checks independent instances and tests pointer and touch input with the normal renderer and the forced Canvas fallback. The test tools are not needed by visitors.
-4. Verify the generated snippets in a second origin with Pages blocked. Test two independent cards, special characters, a logo, transparency, touch, pointer movement, double-tap, resize, and WebGL disabled. For self-hosted options, block all remote requests. Keep the previous Pages paths available for users who have not migrated.
+4. Verify the generated snippets in a second origin with Pages blocked. Test two independent cards, special characters, a logo, transparency, touch, pointer movement, double-tap, resize, and WebGL disabled. For self-hosted options, block all remote requests.
 
 ## Performance and recovery
 
@@ -243,7 +243,7 @@ For an animated README preview, encode an animated WebP or use AVIF with a WebP 
 | [Demo 4](Demo%204) | [docs/demo4](docs/demo4) | `#demo4` |
 | [Demo 5](Demo%205) | [docs/demo5](docs/demo5) | `#demo5` |
 
-- Edit the standalone source and mirror the same card into its published folder. Preserve existing paths, especially `docs/demos/`. Exclude Demo 2's local comparison index from the card count.
+- Mirror each standalone card into its published folder except Mercury Typography. For that card, [build the bundle](#mercury-distribution) instead. Preserve existing paths, especially `docs/demos/`. Exclude Demo 2's local comparison index from the card count.
 - [index.html](docs/index.html) supplies collection links, cover images and `data-path` values. [gallery.js](docs/gallery.js) supplies ordered slugs, titles and control hints. [gallery.css](docs/gallery.css) sets the stage ratios, breakpoints and fullscreen rules.
 - For a new card, add its matching `docs/covers/<slug>.webp`, register it in the collection and test `#demoN/<slug>`, open, download and navigation. The collection route opens its first item. When extending the collection, update the catalog and source guide together.
 - The gallery replaces the selected demo iframe on navigation. The header has its own persistent Mercury frame. Route pause, restart, finish and capture messages to the selected frame. Check sender, expected origin and message shape before accepting cross-window data. A header gesture must leave the open demo unchanged unless the user activates Home.

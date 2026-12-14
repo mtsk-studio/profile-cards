@@ -166,6 +166,8 @@ Paste this into your HTML. Include the script once per page, even if you add sev
 
 Edit `text`, choose `silver`, `gold` or `copper` for `finish`, and use `mode="text"` for the transparent version. The element fills its container. Set `--mercury-ratio` on the element to change the default aspect ratio of 3.5. Long names wrap. Emoji details depend on the device's fonts.
 
+**Mercury has no third-party runtime libraries.** The rendering, particle physics and pointer controls are part of this repository. They run in the browser using JavaScript, WebGL 2, GLSL and Canvas 2D.
+
 This example loads [one file from a fixed GitHub commit](https://github.com/mtsk-studio/profile-cards/blob/058dc3b52bcff04c6d389eb1fe7d12af98a9eaee/mercury.js) through jsDelivr. It includes the renderer and builds the frame locally. It makes no requests to GitHub Pages. Gallery changes do not update a pinned embed. The integrity check verifies the script before it runs.
 
 #### Choose a delivery method
@@ -183,8 +185,6 @@ For a site you want to keep independent of this repository and any CDN, **keep a
 <script defer src="./mercury.js"></script>
 <mercury-card text="MTSK" finish="silver" mode="text"></mercury-card>
 ```
-
-**Upgrading an existing embed** — Replace the old Pages script tag with the entire new script tag above. Keep your existing `<mercury-card>` elements. For an old iframe that links to the gallery, replace the whole iframe using **Copy embed**. Older URLs still need the Pages site until you change them.
 
 The animation uses WebGL 2 when available and falls back to a simpler interactive Canvas renderer. Site policies can block scripts, inline frame content or embeds. GitHub READMEs support an exported image instead. [Embedding and maintenance notes](TECHNIQUES.md#mercury-distribution) cover hosting requirements and version updates.
 
