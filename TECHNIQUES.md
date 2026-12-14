@@ -189,6 +189,14 @@ The [component source](tools/mercury-component.js) and [standalone scene](Demo%2
 
 The gallery loads [a copy of the bundle](docs/mercury.bundle.js) for the preview, header and downloads. It creates the Typography scene in memory. **Copy embed** uses the [public component](mercury.js) or a portable document, independently of the preview. The default CDN snippet pins a full commit and checks its SHA-384 digest. A local copy or a self-contained iframe removes the external delivery dependency.
 
+**Responsive layout**
+
+The iframe takes the component's width. A definite CSS height overrides its default `--mercury-ratio` of 3.5. Inside the frame the canvas covers the viewport. A resize observer updates its resolution, limits repeated glyph measurements during continuous resizing and refits the artwork at the final size. Pointer input uses the canvas bounds in CSS pixels.
+
+The component and `MercuryCard.documentFor()` accept `layout`, `align`, `valign` and `padding`. The gallery uses the same options for all four embed formats. Automatic layout balances rows in narrow spaces. Vertical layout stacks grapheme clusters and skips spaces. For connected scripts, choose horizontal lettering to preserve joins. Padding uses a percentage of the shorter side, capped at 40% with a small minimum edge margin. The relief texture and the particle origins share a scale and offset. Logos stay upright and retain their aspect ratio.
+
+Test width-only sizing, a parent with a fixed height, a live aspect ratio change, touch after resizing and two independently configured cards on the same page. See the [responsive examples](README.md#customize-mercury-typography).
+
 **Host requirements**
 
 - Allow the script source and scripted frames. The component uses inline styles and script inside `srcdoc` and propagates a nonce supplied on its script tag. For strict policies, serve the exported HTML from an allowed origin with an appropriate policy. Logo data needs permission for PNG data URLs.

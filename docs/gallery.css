@@ -187,6 +187,19 @@ footer div{display:flex;gap:24px}
 #result:not(:empty){margin-top:12px}
 #embedDialog{width:min(94vw,560px);padding:22px;border-radius:18px;background:var(--paper);color:var(--ink);border:1px solid #ffffff30;box-shadow:0 28px 60px #0009}
 #embedDialog::backdrop{background:#03070bc9}
+#sample{display:grid;place-items:center;grid-template-columns:100%;margin:12px 0;border-radius:10px;background:var(--page);overflow:hidden}
+#sample mercury-card{display:block;outline:1px solid var(--line);border-radius:5px;overflow:hidden}
+#sizing{border-block:1px solid var(--line);margin-top:5px}
+#sizing summary{cursor:pointer;padding:12px 0;font-weight:600}
+#sizing summary::marker{color:var(--mint)}
+#sizing .placement{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px;align-items:end}
+#sizing label{display:grid;gap:4px;font-size:13px}
+#sizing select{min-width:0;width:100%;padding-inline:6px;color:var(--ink)}
+#sizing #maxWidth{width:100%;min-width:0;padding-inline:8px}
+#sizing #maxWidth::placeholder{color:var(--muted)}
+#sizeHint{margin:10px 0 14px;line-height:1.45}
+#sizing #resetSize{font-size:13px;padding-inline:4px}
+@media(min-width:550px){#sizing .placement{grid-template-columns:repeat(3,minmax(0,1fr))}}
 #editor #close{font-size:24px;width:44px;background:none;border:none;padding:0}
 #embedDialog fieldset{padding:0;margin:10px 0 0;border:none;gap:22px;flex-wrap:wrap}
 #embedDialog fieldset label{min-height:42px;cursor:pointer;gap:7px}

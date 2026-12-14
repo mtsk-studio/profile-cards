@@ -14,9 +14,9 @@
   <meta name="twitter:card" content="summary_large_image">
   <title>Profile Cards · MTSK Studio</title>
   <link rel="icon" href="mark.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="gallery.css?v=mercury-058dc3b">
-  <script id="mercuryScript" defer src="mercury.bundle.js?v=058dc3b"></script>
-  <script defer src="gallery.js?v=mercury-bundle-1"></script>
+  <link rel="stylesheet" href="gallery.css?v=mercury-4730b8f">
+  <script id="mercuryScript" defer src="mercury.bundle.js?v=4730b8f"></script>
+  <script defer src="gallery.js?v=mercury-4730b8f"></script>
 </head>
 <body>
   <svg width="0" height="0" fill="none" aria-hidden="true" style="position:absolute"><defs>
@@ -131,11 +131,50 @@
         <div id="result" role="status"></div>
         <dialog id="embedDialog" aria-labelledby="dialogTitle">
           <div class="row"><h2 id="dialogTitle">Embed Mercury</h2><button id="close" aria-label="Close" type="button">×</button></div>
+          <div id="sample" aria-label="Interactive embed preview"></div>
           <fieldset>
             <legend>Appearance</legend>
             <label><input type="radio" name="appearance" value="card" checked> With card</label>
             <label><input type="radio" name="appearance" value="text"> <span id="only">Text only</span></label>
           </fieldset>
+          <details id="sizing">
+            <summary>Size and layout</summary>
+            <div class="placement">
+              <label>Shape
+                <select id="shape">
+                  <option value="3.5">Banner · 3.5 : 1</option>
+                  <option value="2.3">Wide · 2.3 : 1</option>
+                  <option value="1">Square · 1 : 1</option>
+                  <option value="0.5">Portrait · 1 : 2</option>
+                  <option value="fill">Fill container</option>
+                </select>
+              </label>
+              <label>Lettering
+                <select id="layout">
+                  <option value="auto">Automatic</option>
+                  <option value="horizontal">One line</option>
+                  <option value="vertical">Stack letters</option>
+                </select>
+              </label>
+              <label>Text or logo
+                <select id="align"><option>Left</option><option selected>Center</option><option>Right</option></select>
+              </label>
+              <label>Vertical
+                <select id="valign"><option>Top</option><option selected>Middle</option><option>Bottom</option></select>
+              </label>
+              <label>Padding
+                <select id="inset"><option value="">Automatic</option><option value="3">3%</option><option value="10">10%</option><option value="20">20%</option><option value="30">30%</option></select>
+              </label>
+              <label>Max width (px)
+                <input id="maxWidth" type="number" min="1" max="9999" placeholder="Full width" inputmode="numeric">
+              </label>
+              <label>Card position
+                <select id="position"><option>Left</option><option>Center</option><option>Right</option></select>
+              </label>
+              <button type="button" id="resetSize">Reset layout</button>
+            </div>
+            <p id="sizeHint"></p>
+          </details>
           <div class="delivery">
             <label for="format">Format</label>
             <select id="format" aria-describedby="embedHint">
@@ -147,7 +186,7 @@
           </div>
           <p id="embedHint" aria-live="polite"></p>
           <button id="embedFile" type="button" hidden>Download HTML</button>
-          <textarea id="snippet" aria-label="HTML embed code" rows="7" readonly spellcheck="false" wrap="off" dir="ltr"></textarea>
+          <textarea id="snippet" aria-label="HTML embed code" rows="5" readonly spellcheck="false" wrap="off" dir="ltr"></textarea>
           <div class="row"><span id="feedback" role="status"></span>
             <button type="button" id="copy" command="--copy" commandfor="snippet">Copy code</button>
           </div>

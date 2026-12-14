@@ -68,13 +68,64 @@ let label = 'MTSK', logo = '', typingTimer, feedbackTimer, lastMessage = '', rev
 const metals = ['silver','gold','copper'];
 const escapeAttr = s => s.replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;').replaceAll('>','&gt;');
 // Commit and digest are a pair. The public snippet never follows main or the gallery URL.
-const mercuryURL = 'https://cdn.jsdelivr.net/gh/mtsk-studio/profile-cards@058dc3b52bcff04c6d389eb1fe7d12af98a9eaee/mercury.js';
-const mercuryIntegrity = 'sha384-hHw7Lo0Eqms6tKGHWebHzgOCManZvgIvNok2A8tjlcV/O76lcBRmXe+TdvX5AV9J';
-const frameStyle = 'display:block;width:100%;aspect-ratio:3.5;border:0;background:transparent;color-scheme:normal;pointer-events:auto';
+const mercuryURL = 'https://cdn.jsdelivr.net/gh/mtsk-studio/profile-cards@4730b8f3a38cb6714e1aaca7a0bc6309011be1d7/mercury.js';
+const mercuryIntegrity = 'sha384-EPWoby4rWKNREv2air2pkp5I/nvDjJm4ffeUmWwduKci6MA5DhUfhJIEveQG8vow';
+const shape = $('#shape'), sample = $('#sample');
+const widthLimit = $('#maxWidth'), position = $('#position');
+function maxWidth() {
+  return Math.min(9999,Math.max(0,Math.round(widthLimit.valueAsNumber || 0)));
+}
+widthLimit.oninput = () => updateEmbed(true);
+widthLimit.onchange = () => { widthLimit.value = maxWidth() || ''; };
+function layoutOptions() {
+  const settings = {};
+  if (!logo && $('#layout').value !== 'auto') settings.layout = $('#layout').value;
+  if ($('#align').value !== 'Center') settings.align = $('#align').value.toLowerCase();
+  if ($('#valign').value !== 'Middle') settings.valign = $('#valign').value.toLowerCase();
+  if ($('#inset').value) settings.padding = $('#inset').value;
+  return settings;
+}
 const embedOptions = () => ({
   text: label, logo, finish: metals[finish],
-  mode: $('input[name="appearance"]:checked').value
+  mode: $('input[name="appearance"]:checked').value, ...layoutOptions()
 });
+function previewEmbed() {
+  const fill = shape.value === 'fill';
+  const ratio = fill ? 3.5 : Number(shape.value);
+  position.disabled = !maxWidth();
+  $('#layout').disabled = !!logo;
+  $('#sizeHint').textContent = fill
+    ? 'Give the parent a height on your site. This preview uses a banner as an example.'
+    : 'Set a max width to position the card inside a wider section. Padding uses the shorter side.';
+  const card = sample.firstElementChild || document.createElement('mercury-card');
+  const options = embedOptions();
+  for (const key of ['text','finish','logo','mode','layout','align','valign','padding']) {
+    if (options[key]) card.setAttribute(key, options[key]);
+    else card.removeAttribute(key);
+  }
+  card.style.width = 'min(100%, ' + Math.min(ratio * 180,maxWidth() || Infinity) + 'px)';
+  card.style.justifySelf = maxWidth() ? ['start','center','end'][position.selectedIndex] : 'center';
+  card.style.setProperty('--mercury-ratio', ratio);
+  if (!card.isConnected) {
+    sample.append(card);
+    const preview = card.querySelector('iframe');
+    preview.addEventListener('load', () => {
+      preview.contentDocument?.querySelector('#metal')?.addEventListener('click', () => {
+        finish = (finish + 1) % metals.length;
+        updateEmbed();
+        send('sync');
+      });
+    });
+  }
+}
+$('#resetSize').onclick = () => {
+  widthLimit.value = '';
+  for (const control of dialog.querySelectorAll('#sizing select')) {
+    control.selectedIndex = Math.max(0, [...control.options].findIndex(o => o.defaultSelected));
+  }
+  updateEmbed(true);
+};
+dialog.addEventListener('close', () => sample.replaceChildren());
 function portableHTML() {
   return customElements.get('mercury-card').documentFor(embedOptions());
 }
@@ -100,18 +151,26 @@ function clearStandalone() {
   if (standaloneURL) URL.revokeObjectURL(standaloneURL);
   standaloneURL = null;
 }
-function updateEmbed() {
+function updateEmbed(onlyLayout = false) {
   if (editor.hidden) return;
-  $('#metal').selectedIndex = finish;
-  clearStandalone();
-  $('#standalone').hidden = !!logo;
-  if (!logo) {
-    standaloneURL = URL.createObjectURL(htmlFile(cardHTML()));
-    $('#standalone').href = standaloneURL;
+  if (!onlyLayout) {
+    $('#metal').selectedIndex = finish;
+    clearStandalone();
+    $('#standalone').hidden = !!logo;
+    if (!logo) {
+      standaloneURL = URL.createObjectURL(htmlFile(cardHTML()));
+      $('#standalone').href = standaloneURL;
+    }
   }
   if (!dialog.open) return;
 
+  previewEmbed();
   const {mode,finish:metal} = embedOptions();
+  const fill = shape.value === 'fill';
+  const placement = maxWidth() ? 'max-width:' + maxWidth() + 'px;' +
+    ['margin-right:auto;', 'margin-inline:auto;', 'margin-left:auto;'][position.selectedIndex] : '';
+  const size = fill ? 'height:100%;aspect-ratio:3.5' : 'aspect-ratio:' + shape.value;
+  const frameStyle = 'display:block;width:100%;' + placement + size + ';border:0;background:transparent;color-scheme:normal;pointer-events:auto';
   const format = $('#format').value;
   const file = $('#embedFile');
   const hint = $('#embedHint');
@@ -134,7 +193,11 @@ function updateEmbed() {
     hint.textContent = local
       ? 'Save mercury.js next to your page. Include it once for all your cards. No external host is needed.'
       : 'Load Mercury once per page. jsDelivr serves the pinned file from GitHub. No other library is required.';
-    snippet.value = script + `\n<mercury-card\n  ${data}\n  finish="${metal}"\n  mode="${mode}"></mercury-card>`;
+    const attrs = Object.entries(layoutOptions()).map(([key,value]) => '\n  '+key+'="'+value+'"').join('');
+    const dimensions = (fill || placement ? 'display:block;width:100%;' + placement : '') +
+      (fill ? 'height:100%' : shape.value === '3.5' ? '' : '--mercury-ratio:' + shape.value);
+    const style = dimensions ? '\n  style="' + dimensions + '"' : '';
+    snippet.value = script + `\n<mercury-card\n  ${data}\n  finish="${metal}"\n  mode="${mode}"${attrs}${style}></mercury-card>`;
   }
   if (logo && format !== 'hosted') hint.textContent += ' The code includes your logo.';
   snippet.scrollTop = snippet.scrollLeft = 0;
@@ -149,9 +212,9 @@ $('#embedFile').onclick = () => {
     document.body.append(link); link.click(); link.remove();
   }
 };
-$('#embed').onclick = () => { dialog.showModal(); updateEmbed(); };
+$('#embed').onclick = () => { dialog.showModal(); updateEmbed(true); dialog.scrollTop = 0; };
 $('#close').onclick = () => dialog.close();
-dialog.onchange = updateEmbed;
+dialog.onchange = () => updateEmbed(true);
 $('#metal').onchange = e => { finish=e.target.selectedIndex; updateEmbed(); send('sync'); };
 function editText() {
   clearTimeout(typingTimer);

@@ -65,15 +65,44 @@ Hover or drag through the metal to move it. Double-click or double-tap to scatte
 Load the script once per page. Add a `<mercury-card>` wherever you want a design.
 
 ```html
-<script defer src="https://cdn.jsdelivr.net/gh/mtsk-studio/profile-cards@058dc3b52bcff04c6d389eb1fe7d12af98a9eaee/mercury.js"
-  integrity="sha384-hHw7Lo0Eqms6tKGHWebHzgOCManZvgIvNok2A8tjlcV/O76lcBRmXe+TdvX5AV9J"
+<script defer src="https://cdn.jsdelivr.net/gh/mtsk-studio/profile-cards@4730b8f3a38cb6714e1aaca7a0bc6309011be1d7/mercury.js"
+  integrity="sha384-EPWoby4rWKNREv2air2pkp5I/nvDjJm4ffeUmWwduKci6MA5DhUfhJIEveQG8vow"
   crossorigin="anonymous"></script>
 <mercury-card text="NOVA" finish="gold" mode="text"></mercury-card>
 ```
 
-Set `finish` to `silver`, `gold` or `copper`. Use `mode="card"` to add the background, droplets and metal switch. The card fills its container. Set `--mercury-ratio` to change the default aspect ratio of 3.5.
+Set `finish` to `silver`, `gold` or `copper`. Use `mode="card"` to add the background, droplets and metal switch. By default the card follows the available width and uses a 3.5 : 1 banner. In **Copy embed → Size and layout**, try a square, portrait or custom container before copying the code.
 
-This snippet loads [a fixed version of mercury.js](https://github.com/mtsk-studio/profile-cards/blob/058dc3b52bcff04c6d389eb1fe7d12af98a9eaee/mercury.js) through jsDelivr. The browser checks the file against the integrity hash. The embed makes no requests to GitHub Pages.
+This snippet loads [a fixed version of mercury.js](https://github.com/mtsk-studio/profile-cards/blob/4730b8f3a38cb6714e1aaca7a0bc6309011be1d7/mercury.js) through jsDelivr. The browser checks the file against the integrity hash. The embed makes no requests to GitHub Pages.
+
+<details>
+<summary>Size, position and wrap your lettering</summary>
+
+For a small header logo, select **Text only**, set **Max width** to 180 px and choose **Right** under **Card position**. Mercury fits the artwork inside the card and keeps the letters or logo in proportion. With the script above loaded once, these examples work independently.
+
+```html
+<!-- Small logo at the right edge of a header -->
+<mercury-card text="NOVA" mode="text" layout="horizontal"
+  style="display:block;width:min(100%,180px);margin-left:auto"></mercury-card>
+
+<!-- Square that scales with its column -->
+<mercury-card text="NOVA" style="--mercury-ratio:1"></mercury-card>
+
+<!-- Stacked letters inside a portrait panel -->
+<div style="width:min(100%,240px);height:480px">
+  <mercury-card text="NOVA" layout="vertical" padding="10"
+    style="display:block;width:100%;height:100%"></mercury-card>
+</div>
+```
+
+- **Shape** — Set `--mercury-ratio` to width divided by height, such as `0.5` for a portrait. For **Fill container**, give the parent a height. A plain iframe uses CSS `aspect-ratio` directly.
+- **Lettering** — `layout="auto"` wraps to fit. Use `horizontal` to keep one line or `vertical` to stack upright characters. Short names work best in a single column. Logos always keep their proportions.
+- **Alignment** — Set `align` to `left`, `center` or `right`, and `valign` to `top`, `middle` or `bottom`. The default is centered on both axes.
+- **Padding** — `padding="10"` leaves 10% of the shorter side around the artwork. Omit it for automatic spacing.
+
+Already using Mercury? Copy a fresh snippet to get these controls. Older pinned scripts and downloaded files keep their original behavior.
+
+</details>
 
 ### Choose a delivery method
 
