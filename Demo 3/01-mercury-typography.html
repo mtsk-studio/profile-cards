@@ -134,7 +134,7 @@ function program(v,f){
 // Accumulate droplets into a density texture. A shared isosurface lets drops form necks
 // and coalesce before their centers connect.
 const positions=new Float32Array(6*28500)
-let stamp,puddle,fb,tex,sprite,buffer,glyph,flat
+let stamp,puddle,fb,tex,sprite,buffer,glyph,flat,flatMask,flatLayer,flatKey
 function setupGPU(){
 stamp=program(shared+`
 layout(location=0)in vec4 blob;
@@ -160,7 +160,7 @@ uniform sampler2D field,glyph;
 uniform vec4 glyphMap;
 uniform float detailScale;
 uniform bool isolated;
-uniform float reflection;
+uniform float reflection,polish;
 uniform vec3 backdrop;
 float density(vec2 p,float lod){return textureLod(field,p,lod).r;}
 vec2 slope(vec2 p,float lod){
@@ -168,31 +168,53 @@ vec2 slope(vec2 p,float lod){
  return vec2(density(p-vec2(e.x,0),lod)-density(p+vec2(e.x,0),lod),
  density(p-vec2(0,e.y),lod)-density(p+vec2(0,e.y),lod));
 }
+// Sample the original antialiased outline at the same scale as the liquid.
+// This avoids reflecting the particle grid along curves and diagonal strokes.
+vec2 outlineSlope(vec2 at,float lod,float glyphLod){
+ vec2 stepUV=glyphMap.xy*(2.*exp2(lod)/view.y);
+ vec2 x=vec2(stepUV.x,0.),y=vec2(0.,stepUV.y);
+ float l=max(0.,glyphLod+lod);
+ return vec2(textureLod(glyph,at-x,l).a-textureLod(glyph,at+x,l).a,
+             textureLod(glyph,at-y,l).a-textureLod(glyph,at+y,l).a);
+}
 void main(){
  vec2 p=coord(),uv=gl_FragCoord.xy/view;
  float z=density(uv,clamp(log2(view.y/145.*detailScale),0.,2.5));
  float scale=log2(max(1.,view.y/360.));
  float border=.48;
- float aa=max(.028,.59*fwidth(z));
  vec3 bg;
   bg=vec3(.039,.042,.056)+vec3(.214,.226,.25)*exp(-sq(.6*p.x)-sq(1.4*p.y+.6));
   bg+=.065*exp(-sq((p.y+.85)*6.)-sq(p.x*.5));
  if(backdrop.x>=0.)bg=backdrop;
- float shadow=density(uv+vec2(-.004,.021),2.3+scale)*.65+density(uv+vec2(-.004,.05),3.4+scale)*.42;
- bg*=1.-min(.84,shadow);
+ if(!isolated){
+  float shadow=density(uv+vec2(-.004,.021),2.3+scale)*.65+density(uv+vec2(-.004,.05),3.4+scale)*.42;
+  bg*=1.-min(.84,shadow);
+ }
  // Carry glyph shading with the droplets, even when the type scatters.
  vec3 relief=textureLod(field,uv,scale+.55).gba;
  vec2 at=p*glyphMap.xy+glyphMap.zw;
  vec4 glyphData=texture(glyph,at);
  float inside=step(0.,min(at.x,at.y))*step(max(at.x,at.y),1.);
  float settled=smoothstep(.65,.99,relief.z/max(relief.y,.004))*inside;
+ float edge=polish*settled;
+ float glyphLod=log2(2.*glyphMap.x*float(textureSize(glyph,0).x)/view.y);
+ float mask=textureLod(glyph,at,max(0.,glyphLod+1.2)).a;
+ z=mix(z,mask,edge);
+ float aa=max(.036,.66*fwidth(z));
+ float coverage=smoothstep(border-aa,border+aa,z);
+ if(polish>.9)coverage=mix(coverage,glyphData.a,settled);
  float ink=mix(relief.x/max(relief.y,.004),glyphData.r,settled*glyphData.a);
  float reliefDepth=ink+.12*glyphData.g*settled*glyphData.a;
  scale+=log2(detailScale);
  vec2 bevel=vec2(dFdx(reliefDepth),dFdy(reliefDepth))*min(3.,view.y/160.);
- if(z<border-aa){frag=isolated?vec4(0.):outputColor(bg);return;}
+ if(coverage<.001){frag=isolated?vec4(0.):outputColor(bg);return;}
  vec2 g;
-  g=slope(uv,scale+1.25)*.52+slope(uv,scale+2.5)*.85+slope(uv,scale+3.6)*.54+slope(uv,scale+4.6)*.42;
+  if(polish>.9&&settled>.95){
+   g=outlineSlope(at,scale+1.25,glyphLod)*.52+outlineSlope(at,scale+2.5,glyphLod)*.85;
+  }else{
+   g=slope(uv,scale+1.25)*.52+slope(uv,scale+2.5)*.85;
+  }
+  g+=slope(uv,scale+3.6)*.54+slope(uv,scale+4.6)*.42;
   g+=.058*vec2(sin(7.*p.x+2.*p.y+t),cos(6.*p.y+2.*p.x-t*.91));
  g+=bevel*.86;
  vec3 n=normalize(vec3(g,.29+.39*smoothstep(.48,1.,z)));
@@ -201,8 +223,8 @@ void main(){
  c=clamp(mix(tint*.45,c,reflection),0.,1.);
  c+=vec3(.11,.115,.12)*(1.-smoothstep(border,border+.15,z));
  c*=1.-.84*smoothstep(.37,.84,ink);
- if(isolated){frag=vec4(c,smoothstep(border-aa,border+aa,z));return;}
- vec3 rgb=mix(bg,c,smoothstep(border-aa,border+aa,z));
+ if(isolated){frag=vec4(c,coverage);return;}
+ vec3 rgb=mix(bg,c,coverage);
  frag=outputColor(rgb);
 }`)
 fb=gl.createFramebuffer();tex=gl.createTexture()
@@ -231,8 +253,9 @@ let asp=3.5,width=0,height=0,dirty=true
 let pointer=false,hold=false,mx=0,my=0,px=0,py=0,press=0,focus=0,lift=0,velocity=0,pitch=1,spacing=1
 const reduced=matchMedia('(prefers-reduced-motion:reduce)')
 let clock=0,visualTime=0,previous=0,raf=0,paused=reduced.matches,shown=true
+let previewing=false, assembling=false, suspended=false, cachedCount=0
 let userPaused=false,settleAt=0,fieldReady=false
-function disturb(seconds=2){fieldReady=false;settleAt=max(settleAt,clock+seconds)}
+function disturb(seconds=2){cachedCount=0;fieldReady=false;settleAt=max(settleAt,clock+seconds)}
 const params=new URLSearchParams(location.search)
 const saved=document.documentElement.dataset
 // Parse author input without ever using it as markup, shader or CSS code.
@@ -423,6 +446,7 @@ function makeText(intro=true){
  lastTypeset=performance.now()
  typesetAspect=asp
  typesetHeight=cv.clientHeight
+ cachedCount=0
  fieldReady=false
  const c=document.createElement('canvas'),ctx=c.getContext('2d',{willReadFrequently:true})
  const upright=(!logo&&place.layout==='vertical')||asp<.85
@@ -488,6 +512,7 @@ function makeText(intro=true){
   gl.generateMipmap(gl.TEXTURE_2D);gl.activeTexture(gl.TEXTURE0)
  }
  glyphMap=[1/(ratio*w),-1/(ratio*h),cx/w,cy/h]
+ if(flat){flatMask=c;flatKey=null}
  letters=[]
  for(let row=0,j=top;j<=bottom;j+=step*.87,row++){
   for(let i=left+(row%2)*step*.5;i<=right;i+=step){
@@ -501,13 +526,19 @@ function makeText(intro=true){
 }
 
 let fade
-function entrance(){
+function entrance(manual=false){
  fade?.cancel()
- if(paused||reduced.matches)return
- if(options.intro==='assemble')explode(true)
+ assembling=previewing=false
+ if(!manual&&(paused||reduced.matches))return
+ if(options.intro==='assemble'){
+  // An explicit preview plays once, even if automatic motion is disabled.
+  previewing=manual&&paused
+  explode(true)
+ }
  if(options.intro==='fade')fade=cv.animate([{opacity:0},{opacity:1}],{duration:850/options.speed,easing:'ease-out'})
 }
 function explode(intro=false){
+ assembling=intro
  disturb(3.4)
  if(!intro&&saved.embed){
   if(burst?.replay()){burstStart=clock;return}
@@ -568,7 +599,10 @@ function typography(dt,isolated=bare,simulateOnly=false){
   }
   if(spill&&!spill.draw())stopSpill()
  }else stopSpill()
- if(!isolated&&options.droplets)for(let i=0;i<48;i++)add((i%2?1:-1)*asp*((wideType?.9:.75)+(wideType?.06:.21)*abs(sin(i*47.72+visualTime*.09))),.87*sin(visualTime*.36+i*35),.009+.043*pow(abs(cos(i*3.2)),8))
+ if(!isolated&&options.droplets)sideDrops()
+}
+function sideDrops(){
+ for(let i=0;i<48;i++)add((i%2?1:-1)*asp*((wideType?.9:.75)+(wideType?.06:.21)*abs(sin(i*47.72+visualTime*.09))),.87*sin(visualTime*.36+i*35),.009+.043*pow(abs(cos(i*3.2)),8))
 }
 
 let tintUntil=0,finish=0,tint=[.93,.965,1],labelTimer
@@ -599,7 +633,7 @@ function use(p){
 }
 function full(p){if(p)use(p);gl.drawArrays(gl.TRIANGLES,0,3)}
 // A lighter renderer shares the same particle positions and input handlers.
-function drawFlat(isolated){
+function drawFlat(isolated,skip){
  const g=flat
  g.clearRect(0,0,width,height)
  if(!isolated){
@@ -611,39 +645,69 @@ function drawFlat(isolated){
  const shine=g.createLinearGradient(0,0,width*.034,height)
  const rgb=v=>'rgb('+tint.map(t=>Math.round(t*v+max(0,v-190)*(1-t)*2.7)).join(',')+')'
  for(const [at,v] of [[0,65],[.22,210],[.31,255],[.43,100],[.52,42],[.66,175],[.8,250],[1,72]])shine.addColorStop(at,rgb(clamp(145+(v-145)*options.reflection,0,255)))
- // Batch circles by shading to avoid thousands of individual fill operations.
- for(let pass=0;pass<2;pass++){
-  g.beginPath()
-  for(let j=0;j<amount*6;j+=6){
-   if(+(positions[j+4]>.52)!==pass)continue
-   const x=width*.5+positions[j]*scale,y=height*.5-positions[j+1]*scale
-   const r=max(.48,positions[j+2]*scale)
-   g.moveTo(x+r,y);g.arc(x,y,r,0,2*PI)
+ const smooth=options.quality==='high'
+ const count=amount-(!isolated&&options.droplets?48:0)
+ // Batch circles by shading. Only clip the settled metal, so free beads can
+ // still travel outside the mask on a device without WebGL.
+ function paint(target,start,end,moving=null){
+  for(let pass=0;pass<2;pass++){
+   target.beginPath()
+   for(let j=start*6;j<end*6;j+=6){
+    if(+(positions[j+4]>.52)!==pass)continue
+    if(moving!==null&&(positions[j+5]<.98)!==moving)continue
+    const x=width*.5+positions[j]*scale,y=height*.5-positions[j+1]*scale
+    const r=max(.48,positions[j+2]*scale)
+    target.moveTo(x+r,y);target.arc(x,y,r,0,2*PI)
+   }
+   target.fillStyle=pass?(logo?rgb(98):'#25272d'):shine;target.fill()
   }
-  g.fillStyle=pass?(logo?rgb(98):'#25272d'):shine;g.fill()
  }
+ if(!count||!flatMask){paint(g,0,amount);return}
+ const still=!pointer&&!burst&&!spill&&clock>=settleAt
+ if(!smooth&&!still){paint(g,0,amount);flatKey=null;return}
+ const key=[width,height,options.reflection,smooth,...tint.map(c=>Math.round(c*512))].join(',')
+ if(!skip||key!==flatKey){
+  flatLayer??=document.createElement('canvas')
+  if(flatLayer.width!==width)flatLayer.width=width
+  if(flatLayer.height!==height)flatLayer.height=height
+  const layer=flatLayer.getContext('2d')
+  layer.clearRect(0,0,width,height)
+  paint(layer,0,count,smooth&&!still?false:null)
+  if(smooth){
+   const w=scale/glyphMap[0],h=-scale/glyphMap[1]
+   layer.globalCompositeOperation='destination-in'
+   layer.drawImage(flatMask,width/2-glyphMap[2]*w,height/2-glyphMap[3]*h,w,h)
+   layer.globalCompositeOperation='source-over'
+  }
+  flatKey=still?key:null
+ }
+ g.drawImage(flatLayer,0,0)
+ if(smooth&&!still)paint(g,0,count,true)
+ if(amount>count)paint(g,count,amount)
 }
-function renderDrops(isolated=bare){
- if(flat)return drawFlat(isolated)
- if(!fieldReady)buildField()
+function renderDrops(isolated=bare,skip=0){
+ if(flat)return drawFlat(isolated,skip)
+ if(!fieldReady)buildField(skip)
  const u=use(puddle)
  gl.uniform1f(u.reflection,options.reflection)
+ gl.uniform1f(u.polish,options.quality==='high'?1:options.quality==='low'?0:.55)
  gl.uniform3fv(u.backdrop,baseColor)
  gl.uniform1i(u.field,0)
  gl.uniform1i(u.glyph,1);gl.uniform4fv(u.glyphMap,glyphMap)
  gl.uniform1f(u.detailScale,detailScale);gl.uniform1i(u.isolated,isolated?1:0)
  full()
 }
-function buildField(){
+function buildField(skip){
  gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT)
  gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE)
  use(stamp);gl.bindVertexArray(sprite);gl.bindBuffer(gl.ARRAY_BUFFER,buffer)
- if(amount)gl.bufferSubData(gl.ARRAY_BUFFER,0,positions,0,amount*6)
+ if(amount>skip)gl.bufferSubData(gl.ARRAY_BUFFER,skip*24,positions,skip*6,(amount-skip)*6)
  gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,amount)
  gl.bindVertexArray(null);gl.disable(gl.BLEND);gl.bindFramebuffer(gl.FRAMEBUFFER,null)
  gl.generateMipmap(gl.TEXTURE_2D)
 }
 function setResolution(w,h){
+ cachedCount=0
  fieldReady=false
  width=cv.width=w;height=cv.height=h
  if(flat)return
@@ -654,7 +718,7 @@ function setResolution(w,h){
  gl.bindFramebuffer(gl.FRAMEBUFFER,null)
 }
 let cssHeight=1
-function resize(){
+function resize(firstIntro=true){
  const rect=cv.getBoundingClientRect()
  const a=rect.width/max(1,rect.height)
  if(!a||!rect.height)return
@@ -670,7 +734,7 @@ function resize(){
  // Preserve motion when the proportions are stable, and always fit the final size.
  clearTimeout(reflowTimer)
  const adjustCorner=!bare&&abs(typesetHeight-rect.height)>.08*rect.height
- if(!typesetAspect||!letters.length)makeText(!letters.length)
+ if(!typesetAspect||!letters.length)makeText(firstIntro&&!letters.length)
  else if(abs(typesetAspect-asp)>.005*asp||adjustCorner){
   if(performance.now()-lastTypeset>85)makeText(false)
   else reflowTimer=setTimeout(()=>{typesetAspect=0;dirty=true;wake()},90)
@@ -694,20 +758,31 @@ function draw(dt){
   if(letterScale>=1&&clock>burstStart)endBurst()
   if(letterScale>0)fieldReady=false
  }
- if(!fieldReady){amount=0;typography(dt)}
- if(!fieldReady||!burst||letterScale>0)renderDrops()
- fieldReady=bare&&(burst?letterScale===0:!pointer&&!spill&&clock>=settleAt)
+ // Settled letters need no spring integration or repeated vertex uploads.
+ // Retain their buffer prefix and update only the 48 moving side droplets.
+ const resting=!burst&&!pointer&&!spill&&clock>=settleAt
+ const skip=resting?cachedCount:0
+ if(!fieldReady){
+  if(skip){
+   amount=skip
+   if(!bare&&options.droplets)sideDrops()
+  }else{amount=0;typography(dt)}
+ }
+ if(!fieldReady||!burst||letterScale>0)renderDrops(bare,skip)
+ cachedCount=resting?letters.length:0
+ fieldReady=(bare||!options.droplets)&&(burst?letterScale===0:resting)
+ if(resting)assembling=previewing=false
 }
 
 // Keep full-size render targets. Idle frames must not count as GPU stalls.
 let deadline=0,lag=0,hz=60,retry=0
 function wake(){
- if(!raf&&shown&&!document.hidden&&!gl?.isContextLost())raf=requestAnimationFrame(tick)
+ if(!raf&&shown&&!suspended&&!document.hidden&&!gl?.isContextLost())raf=requestAnimationFrame(tick)
 }
 function tick(now){
  raf=0
- if(document.hidden||!shown)return
- if(!paused&&now<deadline-1.2){wake();return}
+ if(document.hidden||!shown||suspended)return
+ if((!paused||previewing)&&now<deadline-1.2){wake();return}
  const elapsed=previous?now-previous:16
  previous=now
  const active=pointer||clock<settleAt
@@ -720,20 +795,21 @@ function tick(now){
  deadline=(now-deadline>frame?now:deadline)+frame
  const elapsedSeconds=min(.05,elapsed*.001)
  // Recovery only retimes the springs, never the lighting or idle beads.
- const elapsedMotion=paused?0:elapsedSeconds*options.speed
+ const elapsedMotion=paused&&!previewing?0:elapsedSeconds*options.speed
  visualTime+=elapsedMotion
- const dt=elapsedMotion*2.26/options.recovery
+ const dt=assembling?elapsedMotion:elapsedMotion*2.26/options.recovery
  // Integrate stiff springs in bounded steps. Upload and shade just once.
  const steps=min(12,max(1,Math.ceil(dt/.035)))
  const step=min(dt/steps,.035)
- if(!dirty&&!fieldReady&&!burst&&steps>1){
+ if(!dirty&&!fieldReady&&!burst&&active&&steps>1){
   for(let n=1;n<steps;n++){clock+=step;amount=0;typography(step,bare,true)}
   clock+=dt-(steps-1)*step;draw(step)
  }else{clock+=dt;draw(min(dt,.035))}
- if(!paused&&(burst||!(flat&&fieldReady&&clock>tintUntil)))wake()
+ if((!paused||previewing)&&(burst||!(flat&&fieldReady&&clock>tintUntil)))wake()
  else previous=deadline=0
 }
 function play(){
+ assembling=previewing=false
  userPaused=false
  paused=false;report()
  deadline=0;wake()
@@ -756,11 +832,15 @@ cv.addEventListener('mercury-input',e=>{
  describeInput()
  wake()
 })
-function restart(){
+function restart(manual=false){
  pointers.clear();clearTaps();hold=pointer=false
+ endBurst()
  clock=visualTime=px=py=focus=lift=press=velocity=previous=deadline=0
- pitch=spacing=1;settleAt=0;fieldReady=false
- if(dirty){typesetAspect=0;resize()}else makeText()
+ pitch=spacing=1;settleAt=0;fieldReady=false;cachedCount=0
+ if(dirty)resize(false)
+ // Replay the existing mask. Re-rasterizing a large logo here stalls the first frame.
+ for(const p of letters){p.x=p.a;p.y=p.h;p.vx=p.vy=p.time=0}
+ entrance(manual)
  wake()
 }
 
@@ -831,22 +911,23 @@ function track(e){
  if(paused&&reduced.matches&&!userPaused)play()
  wake()
 }
-cv.onpointerdown=e=>{
+let nativeMouse=false,nativeHover=false,lastContact=-Infinity
+function pressPointer(e){
  if(!options.interactive||e.button!==0)return
  clearTimeout(linkTimer)
- try{cv.setPointerCapture?.(e.pointerId)}catch{ /* The pointer may have already left. */ }
+ if(e.pointerId!==-1)try{cv.setPointerCapture?.(e.pointerId)}catch{ /* The pointer may have already left. */ }
  pointers.add(e.pointerId)
  play();track(e);hold=true
  if(e.isPrimary&&pointers.size===1)
   pressStart={id:e.pointerId,x:e.clientX,y:e.clientY,mx,my,time:performance.now()}
  else clearTaps()
 }
-cv.onpointermove=e=>{
+function movePointer(e){
  if(!options.interactive)return
  if(e.pointerId===pressStart?.id&&hypot(e.clientX-pressStart.x,e.clientY-pressStart.y)>12)clearTaps()
  if(e.isPrimary)track(e)
 }
-cv.onpointerup=cv.onpointercancel=cv.onlostpointercapture=e=>{
+function releasePointer(e){
  if(!pointers.delete(e.pointerId))return
  if(e.pointerId===pressStart?.id)finishTap(e)
  if(!pointers.size){
@@ -854,7 +935,31 @@ cv.onpointerup=cv.onpointercancel=cv.onlostpointercapture=e=>{
   if(e.pointerType!=='mouse')pointer=false
  }
 }
-cv.onpointerleave=()=>{if(!hold)pointer=false}
+cv.onpointerdown=e=>{
+ if(e.pointerType==='mouse')nativeMouse=true
+ else lastContact=performance.now()
+ pressPointer(e)
+}
+cv.onpointermove=e=>{
+ if(e.pointerType==='mouse')nativeHover=true
+ movePointer(e)
+}
+cv.onpointerup=cv.onpointercancel=cv.onlostpointercapture=e=>{
+ if(e.pointerType!=='mouse')lastContact=performance.now()
+ releasePointer(e)
+}
+// Some touch-enabled hosts deliver real mouse events without mouse pointers.
+// Ignore compatibility events following touch, pen or native pointer input.
+const mouseOnly=e=>!nativeMouse&&!e.sourceCapabilities?.firesTouchEvents&&
+ !e.pointerType&&performance.now()-lastContact>650
+const mouseEvent=(e,type)=>({type,button:e.button,isPrimary:true,pointerType:'mouse',
+ pointerId:-1,clientX:e.clientX,clientY:e.clientY})
+cv.onmousedown=e=>{if(mouseOnly(e))pressPointer(mouseEvent(e,'pointerdown'))}
+cv.onmousemove=e=>{if(!nativeHover&&mouseOnly(e))movePointer(mouseEvent(e,'pointermove'))}
+window.addEventListener('mouseup',e=>{
+ if(pointers.has(-1))releasePointer(mouseEvent(e,'pointerup'))
+})
+cv.onpointerleave=cv.onmouseleave=()=>{if(!hold)pointer=false}
 cv.oncontextmenu=e=>{if(options.interactive)e.preventDefault()}
 
 window.onkeydown=e=>{
@@ -866,7 +971,7 @@ window.onkeydown=e=>{
 window.onblur=()=>{pointers.clear();clearTaps();hold=pointer=false;}
 function visibility(){
  previous=deadline=0
- if(!shown||document.hidden){endBurst();cancelAnimationFrame(raf);raf=0;pointers.clear();clearTaps();pointer=hold=false}
+ if(!shown||suspended||document.hidden){endBurst();cancelAnimationFrame(raf);raf=0;pointers.clear();clearTaps();pointer=hold=false}
  else wake()
 }
 document.addEventListener('visibilitychange',visibility)
@@ -875,10 +980,9 @@ else window.addEventListener('resize',()=>{dirty=true;wake()})
 if('IntersectionObserver' in window)new IntersectionObserver(([entry])=>{shown=entry.isIntersecting;visibility()}).observe(stage)
 cv.addEventListener('webglcontextlost',e=>{e.preventDefault();endBurst();cancelAnimationFrame(raf);raf=0})
 cv.addEventListener('webglcontextrestored',()=>{
- setupGPU();width=height=0;dirty=true;restart()
+ setupGPU();width=height=typesetAspect=0;dirty=true;restart()
 })
 let artworkReady=Promise.resolve()
-cv.addEventListener('mercury-replay',()=>{play();restart()})
 if(saved.logo){
  cv.style.visibility='hidden'
  resize()
@@ -923,6 +1027,9 @@ function report(){
 window.addEventListener('message',event=>{
  const data=event.data
  if(window===parent||event.source!==parent||data?.channel!=='dimensional')return
+ if(data.action==='suspend'||data.action==='resume'){
+  suspended=data.action==='suspend';visibility();return
+ }
  if(data.action==='sync')subscribed=true
  let rebuild=false,replay=false
  if(data.options){
@@ -942,7 +1049,6 @@ window.addEventListener('message',event=>{
   if(Object.keys(next).some(key=>next[key]!==place[key])){place=next;rebuild=true}
  }
  if(rebuild)makeText(false)
- if(replay)entrance()
  if([0,1,2].includes(data.finish)&&finish!==data.finish){
   setMetal(data.finish)
   dot.classList.remove('show')
@@ -951,6 +1057,9 @@ window.addEventListener('message',event=>{
  if((!params.has('text')||saved.embed)&&typeof data.text==='string')changeText(data.text)
  if(typeof data.logo==='string'&&(!params.has('text')||saved.embed)){
   if(data.logo!==logoSource)artworkReady=setLogo(data.logo).then(()=>{cv.style.visibility=''})
+ }
+ if(replay||data.action==='replay-intro'){
+  artworkReady.then(()=>restart(data.action==='replay-intro'))
  }
  // about:srcdoc inherits its parent's security origin, but its URL origin is null.
  if(data.action==='capture'&&window.origin!=='null'&&event.origin===window.origin&&['image/png','image/jpeg'].includes(data.type)){

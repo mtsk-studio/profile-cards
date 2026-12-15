@@ -150,7 +150,9 @@
     #frame;
     #ready = false;
     #pending = false;
+    #replay = false;
     #mode;
+    #linkReturn;
     #burst;
     #spill;
     #queued = false;
@@ -187,6 +189,35 @@
       f.addEventListener('load', () => {
         const canvas = f.contentDocument?.querySelector('canvas');
         if (this.#frame !== f || !canvas || f.contentDocument.URL !== 'about:srcdoc') return;
+        // Firefox can stop generating clicks in the parent after a touch opens
+        // a tab from an iframe. Refresh just its layout on return, without a
+        // navigation, a new WebGL context or a second synthetic click.
+        if (CSS.supports('-moz-appearance', 'none')) {
+          let touched = false;
+          f.contentDocument.addEventListener('pointerdown', e => { touched = e.pointerType === 'touch'; }, true);
+          f.contentDocument.querySelector('#visit')?.addEventListener('click', () => {
+            if (!touched) return;
+            const child = f.contentWindow;
+            this.#linkReturn?.abort();
+            const controller = this.#linkReturn = new AbortController();
+            const {signal} = controller;
+            const refresh = () => {
+              if (signal.aborted || document.hidden) return;
+              controller.abort();
+              this.#linkReturn = null;
+              if (this.#frame !== f) return;
+              const display = f.style.display;
+              f.style.display = 'none';
+              void f.offsetWidth;
+              f.style.display = display;
+            };
+            child.addEventListener('focus', refresh, {signal});
+            window.addEventListener('focus', refresh, {signal});
+            document.addEventListener('visibilitychange', refresh, {signal});
+            // A blocked popup never moves focus away from the frame.
+            child.setTimeout(refresh, 220);
+          });
+        }
         canvas.addEventListener('mercury-burst', e => {
           if (this.box === 'yes' || this.#frame !== f) return;
           this.#clearLayers();
@@ -217,9 +248,10 @@
 
     disconnectedCallback() {
       this.#clearLayers();
+      this.#linkReturn?.abort();
       this.#frame?.remove();
       this.#frame = null;
-      this.#ready = this.#pending = false;
+      this.#ready = this.#pending = this.#replay = false;
     }
 
     attributeChangedCallback(key, before, after) {
@@ -230,17 +262,21 @@
         return;
       }
       if (key === 'mode' && this.mode !== this.#mode) this.#mount();
-      else if (!this.#queued) {
-        this.#queued = true;
-        queueMicrotask(() => {
-          this.#queued = false;
-          if (this.#frame) this.#sync();
-        });
-      }
+      else this.#queueSync();
     }
 
     replay() {
-      this.#frame?.contentDocument?.querySelector('canvas')?.dispatchEvent(new Event('mercury-replay'));
+      // Send the requested intro together with any edits in this turn.
+      this.#replay = true;
+      this.#queueSync();
+    }
+    #queueSync() {
+      if (this.#queued) return;
+      this.#queued = true;
+      queueMicrotask(() => {
+        this.#queued = false;
+        if (this.#frame) this.#sync();
+      });
     }
 
     #gesture() {
@@ -251,7 +287,8 @@
 
     #mount() {
       this.#clearLayers();
-      this.#ready = this.#pending = false;
+      this.#ready = false;
+      this.#pending = this.#replay;
       this.#mode = this.mode;
       this.#frame.title = this.logo ? 'Mercury logo' : 'Mercury lettering · ' + this.text;
       let html = MercuryCard.documentFor({text:this.text, finish:this.finish, mode:this.mode, logo:this.logo, trigger:this.trigger, ...this.placement, ...this.options});
@@ -270,9 +307,11 @@
       // Only message the document we mounted. No external frame or asset fetch.
       if (f.contentDocument?.URL !== 'about:srcdoc') return;
       f.contentWindow.postMessage({
+        action: this.#replay ? 'replay-intro' : undefined,
         channel: 'dimensional', text: this.text, logo: image(this.logo),
         finish: Math.max(0, finishes.indexOf(this.finish)), placement:this.placement, options:this.options
       }, location.origin === 'null' ? '*' : location.origin);
+      this.#replay = false;
     }
   }
   customElements.define('mercury-card', MercuryCard);
