@@ -36,7 +36,7 @@ html[data-embed] body{grid-template:100% / 100%}
 #edit{position:relative}
 #word{padding-right:60px}
 #visit{position:absolute;left:5px;bottom:5px;width:clamp(24px,7vw,38px);height:clamp(24px,7vw,38px);display:grid;place-items:center;color:white;background:#08090bbd;border:1px solid #fff5;border-radius:50%;font:18px system-ui;text-decoration:none;z-index:2}
-#visit.cover{inset:0;width:100%;height:100%;border:0;border-radius:0;background:transparent;font-size:0}
+#visit{pointer-events:none}
 #visit:focus-visible{outline:2px solid #80eed4;outline-offset:-3px}
 </style>
 </head>
@@ -299,20 +299,19 @@ let place=placement(saved)
 for(const key of ['text','finish','mode'])if(!params.has(key)&&key in saved)params.set(key,saved[key])
 let bare=params.get('mode')==='text'
 const visit=$('#visit')
-let linkTimer
 function applyStyle(){
- clearTimeout(linkTimer)
  document.documentElement.classList.toggle('bare',bare)
+ stage.style.background=!bare&&options.background?options.background:''
  dot.hidden=bare||!options.switch||!options.interactive||!!options.color
- cv.style.touchAction=options.interactive?'none':'auto'
- cv.style.cursor=options.interactive?'crosshair':'default'
+ cv.style.touchAction=options.interactive?'none':options.href?'manipulation':'auto'
+ cv.style.cursor=options.interactive?'crosshair':options.href?'pointer':'default'
  cv.tabIndex=options.interactive?0:-1
  visit.hidden=!options.href
  if(options.href){
   visit.href=options.href
-  visit.classList.toggle('cover',!options.interactive)
+  cv.title='Double-click or double-tap to open '+new URL(options.href).hostname
   visit.setAttribute('aria-label','Open '+new URL(options.href).hostname+' in a new tab')
- }else visit.removeAttribute('href')
+ }else{visit.removeAttribute('href');cv.removeAttribute('title')}
 }
 applyStyle()
 const segments=typeof Intl.Segmenter==='function'?new Intl.Segmenter(undefined,{granularity:'grapheme'}):null
@@ -430,8 +429,8 @@ let glyphMap=[1,1,0,0], detailScale=1, wideType=false, typesetAspect=0, typesetH
 let burst=null, burstStart=0, letterScale=1
 let spill=null
 function stopSpill(){spill?.close();spill=null}
-function surfaceData(){
- return {letters,aspect:asp,metal:finish,color:options.color,reach:options.scatter,quality:options.quality}
+function surfaceData(hitX=0,hitY=0){
+ return {letters,aspect:asp,metal:finish,color:options.color,reach:options.scatter,quality:options.quality,hitX,hitY}
 }
 function endBurst(){
  stopSpill()
@@ -519,7 +518,7 @@ function makeText(intro=true){
    const idx=4*(floor(j)*w+floor(i))
    if(data[idx+3]<100)continue
    const a=(i-cx)*ratio,y=(cy-j)*ratio
-   letters.push({a,h:y,ink:data[idx]/255,x:a,y,r:step*ratio*(complex?1.04:1.13),phase:random()*6.28,seed:random(),vx:0,vy:0,time:0})
+   letters.push({a,h:y,ink:data[idx]/255,x:a,y,r:step*ratio*(complex?1.04:1.13),phase:random()*6.28,seed:random(),vx:0,vy:0,time:0,gravity:0})
   }
  }
  if(intro)entrance()
@@ -528,6 +527,7 @@ function makeText(intro=true){
 let fade
 function entrance(manual=false){
  fade?.cancel()
+ fade=null
  assembling=previewing=false
  if(!manual&&(paused||reduced.matches))return
  if(options.intro==='assemble'){
@@ -535,25 +535,44 @@ function entrance(manual=false){
   previewing=manual&&paused
   explode(true)
  }
- if(options.intro==='fade')fade=cv.animate([{opacity:0},{opacity:1}],{duration:850/options.speed,easing:'ease-out'})
+ if(options.intro==='fade'){
+  // Keep the first frame clear long enough to see the intro restart. Animate
+  // the composited surface once instead of changing thousands of particles.
+  fade=cv.animate([{opacity:0},{opacity:0,offset:.12,easing:'cubic-bezier(.42,0,.38,1)'},{opacity:1}],
+   {duration:1900/options.speed,fill:'backwards'})
+  if(!shown||suspended||document.hidden)fade.pause()
+ }
 }
-function explode(intro=false){
+function explode(intro=false,hitX=0,hitY=0){
  assembling=intro
  disturb(3.4)
  if(!intro&&saved.embed){
-  if(burst?.replay()){burstStart=clock;return}
+  if(burst?.replay(hitX,hitY)){burstStart=clock;return}
   stopSpill()
-  const detail=surfaceData()
+  const detail=surfaceData(hitX,hitY)
   cv.dispatchEvent(new CustomEvent('mercury-burst',{detail}))
   endBurst()
   if(detail.surface){burst=detail.surface;burstStart=clock;return}
  }
+ const wave=random()*PI*2,unit=min(1,asp)
  for(const d of letters){
-  const a=d.phase,r=.12+1.6*d.seed
-  const energy=intro?1:options.scatter
-  d.vx=cos(a)*r*3.65*energy;d.vy=sin(a)*r*2.7*energy
-  if(intro){d.x=(random()*2-1)*asp;d.y=random()*2-1;d.vx*=.25;d.vy*=.25}
-  d.time=clock+(intro?.12:.35)+random()*.67+(intro?.12*d.a:0)
+  if(intro){
+   const r=(.12+1.6*d.seed)*.25
+   d.vx=cos(d.phase)*r*3.65;d.vy=sin(d.phase)*r*2.7
+   d.x=(random()*2-1)*asp;d.y=random()*2-1;d.gravity=0
+   d.time=clock+.12+random()*.67+.12*d.a
+   continue
+  }
+  // Neighbouring drops share a pressure wave. Fine spray moves faster
+  // than heavy beads, with one physical scale for both axes.
+  const x=d.x-hitX,y=d.y-hitY
+  const eddy=sin(7*d.a+4*d.h+wave)+.48*cos(11*d.h-5*d.a+wave)
+  const angle=Math.atan2(y,x)+eddy+1.3*sin(d.phase+wave)
+  const impulse=unit*options.scatter*(1.45+4.5*d.seed)*(.84+.21*cos(eddy*3))
+  d.vx=d.vx*.18+cos(angle)*impulse
+  d.vy=d.vy*.18+sin(angle)*impulse+.42*unit*options.scatter
+  d.gravity=unit*(1.3+1.8*(1-d.seed))*min(1,options.scatter)
+  d.time=clock+.38+.28*d.seed+.17*random()+.12*cos(eddy)
  }
 }
 function typography(dt,isolated=bare,simulateOnly=false){
@@ -565,6 +584,8 @@ function typography(dt,isolated=bare,simulateOnly=false){
  for(const p of letters){
   const dx=p.x-px,dy=p.y-py,d2=dx*dx+dy*dy,free=clock<p.time
   const force=free?0:37
+  if(free&&p.gravity)p.vy-=dt*p.gravity
+  else if(!free)p.gravity=0
   if(pointer&&power&&d2<drag*drag){
    const push=(1-d2/(drag*drag))*(hold?150:108)*power
    if(open&&power>1&&d2<drag*drag*.6)p.time=max(p.time,clock+min(.38,.026*power)*p.seed)
@@ -583,8 +604,9 @@ function typography(dt,isolated=bare,simulateOnly=false){
   if(open){
    if(abs(p.x)>asp||abs(p.y)>1)outside=true
   }else{
-   if(abs(p.x)>asp){p.vx*=-.59;p.x=clamp(p.x,-asp,asp)}
-   if(abs(p.y)>1){p.vy*=-.59;p.y=clamp(p.y,-1,1)}
+   // Reflect the excess travel rather than stacking drops on the wall.
+   if(abs(p.x)>asp){p.vx*=-.46;p.x=Math.sign(p.x)*max(0,asp-(abs(p.x)-asp)*.46)}
+   if(abs(p.y)>1){p.vy*=-.46;p.y=Math.sign(p.y)*max(0,1-(abs(p.y)-1)*.46)}
   }
   if(simulateOnly)continue
   let loose=clamp(6*hypot(p.a-p.x,p.h-p.y),0,1)
@@ -816,11 +838,12 @@ function play(){
 }
 const pointers=new Set()
 let pressStart=null,previousTap=null
-function clearTaps(){pressStart=previousTap=null;clearTimeout(linkTimer)}
+function clearTaps(){pressStart=previousTap=null}
 function describeInput(){
  if(!options.interactive){cv.setAttribute('aria-label',logo?'Mercury logo':name);return}
- const gesture=singleTap?'Tap':'Double-tap'
- cv.setAttribute('aria-label','Mercury Typography, '+(logo?'custom logo':name)+'. Drag to move the metal. '+gesture+' or press Enter to scatter. Space pauses motion. R resets.')
+ const gesture=options.href?(singleTap?'Tap to scatter.':'Tap for a ripple.')+' Double-tap to open the link':''
+ const action=gesture?gesture+'. Press Enter':(singleTap?'Tap':'Double-tap')+' or press Enter'
+ cv.setAttribute('aria-label','Mercury Typography, '+(logo?'custom logo':name)+'. Drag to move the metal. '+action+' to scatter. Space pauses motion. R resets.')
 }
 let currentBox='yes'
 cv.addEventListener('mercury-input',e=>{
@@ -839,7 +862,7 @@ function restart(manual=false){
  pitch=spacing=1;settleAt=0;fieldReady=false;cachedCount=0
  if(dirty)resize(false)
  // Replay the existing mask. Re-rasterizing a large logo here stalls the first frame.
- for(const p of letters){p.x=p.a;p.y=p.h;p.vx=p.vy=p.time=0}
+ for(const p of letters){p.x=p.a;p.y=p.h;p.vx=p.vy=p.time=p.gravity=0}
  entrance(manual)
  wake()
 }
@@ -892,14 +915,20 @@ function finishTap(e){
   previousTap=null
   return
  }
- if(singleTap||(previousTap&&previousTap.type===e.pointerType&&now-previousTap.time<330&&
-    hypot(e.clientX-previousTap.x,e.clientY-previousTap.y)<25)){
+ const double=previousTap&&previousTap.type===e.pointerType&&now-previousTap.time<330&&
+    hypot(e.clientX-previousTap.x,e.clientY-previousTap.y)<25
+ if(double&&options.href){
   clearTaps()
-  explode()
- }else{
-  previousTap={time:now,type:e.pointerType,x:e.clientX,y:e.clientY}
-  if((sectionScatter||options.radius||options.strength!==1)&&!burst)ripple(start.mx,start.my)
-  if(options.href)linkTimer=setTimeout(()=>visit.click(),340)
+  visit.click()
+  return
+ }
+ previousTap={time:now,type:e.pointerType,x:e.clientX,y:e.clientY}
+ if(!options.interactive)return
+ if(singleTap||double){
+  if(!options.href)clearTaps()
+  explode(false,start.mx,start.my)
+ }else if((options.href||sectionScatter||options.radius||options.strength!==1)&&!burst){
+  ripple(start.mx,start.my)
  }
 }
 function track(e){
@@ -913,19 +942,17 @@ function track(e){
 }
 let nativeMouse=false,nativeHover=false,lastContact=-Infinity
 function pressPointer(e){
- if(!options.interactive||e.button!==0)return
- clearTimeout(linkTimer)
+ if(!(options.interactive||options.href)||e.button!==0)return
  if(e.pointerId!==-1)try{cv.setPointerCapture?.(e.pointerId)}catch{ /* The pointer may have already left. */ }
  pointers.add(e.pointerId)
- play();track(e);hold=true
+ if(options.interactive){play();track(e);hold=true}
  if(e.isPrimary&&pointers.size===1)
   pressStart={id:e.pointerId,x:e.clientX,y:e.clientY,mx,my,time:performance.now()}
  else clearTaps()
 }
 function movePointer(e){
- if(!options.interactive)return
  if(e.pointerId===pressStart?.id&&hypot(e.clientX-pressStart.x,e.clientY-pressStart.y)>12)clearTaps()
- if(e.isPrimary)track(e)
+ if(e.isPrimary&&options.interactive)track(e)
 }
 function releasePointer(e){
  if(!pointers.delete(e.pointerId))return
@@ -971,6 +998,10 @@ window.onkeydown=e=>{
 window.onblur=()=>{pointers.clear();clearTaps();hold=pointer=false;}
 function visibility(){
  previous=deadline=0
+ if(fade&&fade.playState!=='finished'){
+  if(!shown||suspended||document.hidden)fade.pause()
+  else if(fade.playState==='paused')fade.play()
+ }
  if(!shown||suspended||document.hidden){endBurst();cancelAnimationFrame(raf);raf=0;pointers.clear();clearTaps();pointer=hold=false}
  else wake()
 }
@@ -1041,7 +1072,7 @@ window.addEventListener('message',event=>{
    options=next
    endBurst();clearTaps()
    if(!options.interactive){pointers.clear();pointer=hold=false}
-   applyStyle();palette();disturb()
+   applyStyle();describeInput();palette();disturb()
   }
  }
  if(data.placement){

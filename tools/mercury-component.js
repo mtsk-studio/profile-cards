@@ -19,7 +19,7 @@
 
   // A frame cannot paint outside its own viewport. Only the component can
   // lend the scene a temporary, non-interactive surface in the host page.
-  function scatterSurface(card, frame, {letters, aspect, metal, color, reach, spill, quality}) {
+  function scatterSurface(card, frame, {letters, aspect, metal, color, reach, spill, quality, hitX, hitY}) {
     const scope = card.box === 'viewport' ? null : card.closest('[data-mercury-scope]') || card.closest('header,section,article,dialog');
     const fullscreen = document.fullscreenElement;
     const root = card.closest('dialog[open]') || (fullscreen?.contains(card) ? fullscreen : document.body);
@@ -56,6 +56,10 @@
     for (const [stop,color] of [[0,mid],[.22,light],[.45,mid],[.5,dark],[.65,dark],[.85,light],[1,mid]]) shine.addColorStop(stop,color);
     g.fillStyle=shine; g.strokeStyle=light; g.lineWidth=1.6;
     g.beginPath(); g.arc(20,20,18,0,Math.PI*2); g.fill(); g.stroke();
+    const rim=g.createRadialGradient(16,13,3,20,20,18);
+    rim.addColorStop(0,'#ffffff55');rim.addColorStop(.53,'#00000000');
+    rim.addColorStop(.91,'#08091188');rim.addColorStop(1,'#ffffff88');
+    g.fillStyle=rim;g.fill();
     g.fillStyle='white'; g.beginPath(); g.arc(13,11,4,0,Math.PI*2); g.fill();
     // Outside the frame draw the same displaced particles at their physical
     // coordinates. Restrict painting to the spill, never intercept input.
@@ -90,25 +94,47 @@
       };
     }
     const count = Math.min(letters.length,Math.round(Math.min(1150,(320+w*.54)*(quality==='low'?.6:1))));
-    function target() {
-      const angle = Math.random()*Math.PI*2, radius = Math.sqrt(Math.random()) ** (1/Math.max(.1,reach));
-      return {x:w*(.5+.465*radius*Math.cos(angle)), y:h*(.5+.43*radius*Math.sin(angle)),
-        bend:(Math.random()-.5)*Math.min(h*.23,80), delay:Math.random()*.46};
+    const points = Array.from({length:count},(_,i)=>{
+      const p=letters[Math.floor((i+Math.random())*letters.length/count)];
+      const mass=Math.random()**3, depth=Math.random()*.58-.24;
+      return {p,mass,depth,size:1.6+mass*8+Math.random()**10*7};
+    }).sort((a,b)=>a.depth-b.depth);
+    // Launch from the glyph in CSS pixels, never from an ellipse scaled to
+    // the page. Vary direction, depth and mass once, outside the render loop.
+    function launch(x,y) {
+      const wave=Math.random()*Math.PI*2;
+      const extent=Math.hypot(w,h)*.51*(reach<=1?reach**.8:1+.52*Math.log(reach));
+      for(const d of points){
+        const p=d.p;
+        const outward=Math.atan2(y-p.h,p.a-x);
+        const swirl=Math.sin(p.a*5+p.h*3+wave)+.6*Math.cos(p.h*8-p.a*3+wave);
+        const angle=outward+swirl+(Math.random()-.5)*3.7;
+        const speed=extent*(.2+.85*Math.random())*(1-.45*d.mass);
+        d.vx=Math.cos(angle)*speed;
+        d.vy=Math.sin(angle)*speed-Math.min(h*.18,extent*.21);
+        d.gravity=Math.min(h*.17,extent*.22)*(.42+.75*d.mass);
+        d.delay=.024*Math.min(3,Math.hypot(p.a-x,p.h-y))+.06*Math.random();
+        d.drag=2.7+Math.random()*1.6;
+        d.returnAt=.57+Math.random()*.46;
+        d.startX=d.lastX;d.startY=d.lastY;
+      }
     }
-    const points = Array.from({length:count},(_,i)=>({
-      p:letters[Math.floor((i+Math.random())*letters.length/count)],
-      ...target(), size:2+Math.random()*3+Math.random()**9*9
-    }));
+    launch(hitX,hitY);
+    function rebound(pos,limit){
+      // A strong burst in a thin banner may cross both edges.
+      while(pos<0||pos>limit)pos=pos<0?-pos*.48:limit-(pos-limit)*.48;
+      return pos;
+    }
     root.append(layer);
     const smooth = x => x<=0 ? 0 : x>=1 ? 1 : x*x*(3-2*x);
     let opacity = 0, from = 0;
     return {
       close: () => layer.remove(),
       // Redirect a moving cloud on a second tap without flashing the title.
-      replay() {
+      replay(x,y) {
         if (!layer.isConnected) return false;
         from = opacity;
-        for (const d of points) Object.assign(d,target(),{startX:d.lastX,startY:d.lastY});
+        launch(x,y);
         return true;
       },
       draw(t) {
@@ -120,12 +146,17 @@
         ctx.globalAlpha=opacity;
         const sx=r.width/(2*aspect), sy=r.height/2;
         for (const d of points) {
-          const outbound = 1-(1-Math.min(1,t/(.48+d.delay)))**3;
-          const f = outbound*(1-smooth((t-.72-d.delay)/1.04))*Math.min(1,reach);
+          const age=Math.max(0,t-d.delay);
+          const travel=1-Math.exp(-d.drag*age);
+          const back=smooth((t-d.returnAt)/(1.95+.22*d.mass-d.returnAt));
           const ox=r.left-b.left+r.width/2+d.p.x*sx, oy=r.top-b.top+sy-d.p.y*sy;
-          const x=d.lastX=ox+(d.x-ox)*f+((d.startX??ox)-ox)*(1-outbound);
-          const y=d.lastY=oy+(d.y-oy)*f+((d.startY??oy)-oy)*(1-outbound)+4*d.bend*f*(1-f);
-          const size=d.size*(.78+.22*Math.cos(d.p.phase+t*7));
+          const perspective=1/(1-d.depth*travel*(1-back));
+          const distance=travel*perspective;
+          const tx=rebound((d.startX??ox)+d.vx*distance,w);
+          const ty=rebound((d.startY??oy)+d.vy*distance+d.gravity*age*age,h);
+          const x=d.lastX=tx+(ox-tx)*back;
+          const y=d.lastY=ty+(oy-ty)*back;
+          const size=d.size*perspective*(1-.38*back);
           ctx.drawImage(bead,x-size/2,y-size/2,size,size);
         }
         return 1-opacity;
