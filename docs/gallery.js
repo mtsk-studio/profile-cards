@@ -68,9 +68,100 @@ let label = 'MTSK', logo = '', typingTimer, feedbackTimer, lastMessage = '', rev
 const metals = ['silver','gold','copper'];
 const escapeAttr = s => s.replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;').replaceAll('>','&gt;');
 // Commit and digest are a pair. The public snippet never follows main or the gallery URL.
-const mercuryURL = 'https://cdn.jsdelivr.net/gh/mtsk-studio/profile-cards@5787fda66fc33d2b57d4186178570b52083b6954/mercury.js';
-const mercuryIntegrity = 'sha384-bWVytH8GQUBHuJMIKFZaeNJNay9MUSXFI/N6qqd2HGyBvK7sHy9z/bNo/1DbS+Y+';
+const mercuryURL = 'https://cdn.jsdelivr.net/gh/mtsk-studio/profile-cards@80083868c0bf6c52d64b3a9600b6d987d609f2f1/mercury.js';
+const mercuryIntegrity = 'sha384-v6/rSijYvmGGEC6/mIQuMzICsVRm/5u9JvNhzTgjMN5jVwu4c7tMQToGIzgCStsY';
 const shape = $('#shape'), sample = $('#sample');
+// Suggestions work offline. Never request access to the visitor's font list.
+const fontInput=$('#font'), familyList=$('#families'), fontToggle=$('#fontToggle');
+const familyMenu=$('.family-menu');
+const familyNames=[
+  'Arial','Arial Black','Arial Narrow','Aptos','Avenir','Avenir Next','Baskerville','Bodoni MT',
+  'Book Antiqua','Calibri','Cambria','Candara','Century Gothic','Charter','Comic Sans MS',
+  'Consolas','Constantia','Corbel','Courier New','Didot','Franklin Gothic Medium','Garamond',
+  'Georgia','Gill Sans','Helvetica','Helvetica Neue','Impact','Inter','Lucida Console',
+  'Lucida Sans Unicode','Menlo','Monaco','Noto Sans','Noto Serif','Optima','Palatino',
+  'Palatino Linotype','Roboto','Rockwell','Segoe UI','Tahoma','Times New Roman',
+  'Trebuchet MS','Verdana','serif','sans-serif','monospace','system-ui','cursive','fantasy'
+].sort((a,b)=>a.localeCompare(b,'en'));
+let highlighted=-1;
+function setFamilyMenu(open){
+  familyMenu.hidden=!open;
+  fontInput.setAttribute('aria-expanded',String(open));
+  fontToggle.setAttribute('aria-expanded',String(open));
+  fontToggle.setAttribute('aria-label',open?'Hide font families':'Show font families');
+  fontInput.removeAttribute('aria-activedescendant');
+  highlighted=-1;
+}
+function listFamilies(all=false){
+  if(fontInput.disabled)return;
+  const query=all?'':fontInput.value.trim().toLowerCase();
+  const starts=[],contains=[];
+  for(const family of familyNames){
+    const key=family.toLowerCase();
+    if(key.startsWith(query))starts.push(family);
+    else if(key.includes(query))contains.push(family);
+  }
+  const choices=query?[...starts,...contains]:['',...starts];
+  setFamilyMenu(true);
+  familyList.replaceChildren(...choices.map((family,i)=>{
+    const option=document.createElement('div');
+    option.setAttribute('role','option');
+    option.setAttribute('aria-selected',String(family===fontInput.value));
+    option.id='family-'+i;
+    option.dataset.value=family;
+    option.style.fontFamily=family;
+    option.textContent=family||'Automatic';
+    return option;
+  }));
+  const message=$('#fontMessage');
+  message.hidden=!!choices.length;
+  message.textContent=choices.length?'':'No suggestions. Press Enter to use this installed family name.';
+  familyList.scrollTop=0;
+  $('.family-search').scrollIntoView({block:'nearest'});
+}
+function selectFamily(option){
+  if(option)fontInput.value=option.dataset.value;
+  setFamilyMenu(false);
+  clearTimeout(refreshTimer);
+  updateEmbed(true);
+}
+fontInput.addEventListener('focus',()=>listFamilies(true));
+fontInput.addEventListener('click',()=>{if(familyMenu.hidden)listFamilies(true);});
+fontInput.addEventListener('input',event=>{if(!event.isComposing)listFamilies();});
+fontInput.addEventListener('compositionend',()=>listFamilies());
+fontToggle.onpointerdown=e=>e.preventDefault();
+fontToggle.onclick=()=>{
+  if(!familyMenu.hidden){setFamilyMenu(false);return;}
+  fontInput.focus({preventScroll:true});
+  if(familyMenu.hidden)listFamilies(true);
+};
+familyList.onmousedown=e=>e.preventDefault();
+familyList.onclick=e=>{if(e.target.matches('[role=option]'))selectFamily(e.target);};
+fontInput.addEventListener('keydown',event=>{
+  if(event.isComposing)return;
+  const key=event.key;
+  if(key==='ArrowDown'||key==='ArrowUp'){
+    event.preventDefault();
+    if(familyMenu.hidden)listFamilies(true);
+    const items=familyList.children;
+    if(!items.length)return;
+    for(const el of items)el.setAttribute('aria-selected','false');
+    highlighted=key==='ArrowDown'?(highlighted+1)%items.length:highlighted<=0?items.length-1:highlighted-1;
+    items[highlighted].setAttribute('aria-selected','true');
+    fontInput.setAttribute('aria-activedescendant',items[highlighted].id);
+    items[highlighted].scrollIntoView({block:'nearest'});
+  }else if(key==='Enter'){
+    event.preventDefault();
+    selectFamily(familyList.children[highlighted]);
+  }else if(key==='Escape'&&!familyMenu.hidden){
+    event.preventDefault();
+    event.stopPropagation();
+    setFamilyMenu(false);
+  }else if(key==='Tab')setFamilyMenu(false);
+});
+dialog.addEventListener('click',event=>{
+  if(!familyMenu.hidden&&!event.target.closest('.family-search'))setFamilyMenu(false);
+},true);
 const widthLimit = $('#maxWidth'), position = $('#position');
 function maxWidth() {
   return Math.min(9999,Math.max(0,Math.round(widthLimit.valueAsNumber || 0)));
@@ -192,7 +283,7 @@ function configure(card,options) {
     }else if(card.hasAttribute(key))card.removeAttribute(key);
   }
 }
-function previewEmbed() {
+function previewEmbed(options) {
   const fill = shape.value === 'fill';
   const ratio = fill ? 3.5 : Number(shape.value);
   position.disabled = !maxWidth();
@@ -201,16 +292,16 @@ function previewEmbed() {
     ? 'Give the parent a height on your site. This preview uses a banner as an example.'
     : 'Set a max width to position the card inside a wider section. Padding uses the shorter side.';
   const card = sample.firstElementChild || document.createElement('mercury-card');
-  const options = embedOptions();
   configure(card,options);
   sample.classList.toggle('clear',options.mode==='text');
   $('#finishChoice').selectedIndex=finish;
-  $('#playIntro').disabled=!options.intro;
-  for(const key of ['designText','weight','spacing','font'])$('#'+key).disabled=!!logo;
+  $('#playIntro').textContent=options.intro?'Replay intro':'Play intro';
+  $('#playIntro').title=options.intro?'Replay the selected intro':'Choose Assemble and play it now';
+  for(const key of ['designText','weight','spacing','font','fontToggle'])$('#'+key).disabled=!!logo;
   $('#letterCount').textContent=logo?'Switch back to text in the main editor to use typography controls.':$('#count').textContent;
   for(const key of ['droplets','switch','background','bgEnabled'])$('#'+key).disabled=options.mode==='text';
   $('#switch').disabled||=!!options.color||options.interactive==='no';
-  card.style.width = 'min(100%, ' + Math.min(ratio * 180,maxWidth() || Infinity) + 'px)';
+  card.style.width = 'min(100%, ' + Math.min(ratio * 180,maxWidth() || Infinity) + 'px, '+(ratio*23)+'dvh)';
   card.style.justifySelf = maxWidth() ? ['start','center','end'][position.selectedIndex] : 'center';
   card.style.setProperty('--mercury-ratio', ratio);
   if (!card.isConnected) {
@@ -232,8 +323,14 @@ $('#resetSize').onclick = () => {
   }
   updateEmbed(true);
 };
-$('#playIntro').onclick=()=>sample.firstElementChild?.replay();
+$('#playIntro').onclick=()=>{
+  clearTimeout(refreshTimer);
+  if($('#intro').value==='none')$('#intro').value='assemble';
+  updateEmbed(true);
+  sample.firstElementChild?.replay();
+};
 $('#resetAll').onclick=()=>{
+  setFamilyMenu(false);
   for(const el of dialog.querySelectorAll('input,select')){
     if(el.id==='designText')continue;
     if(el.tagName==='SELECT') el.selectedIndex=Math.max(0,[...el.options].findIndex(o=>o.defaultSelected));
@@ -247,14 +344,17 @@ $('#resetAll').onclick=()=>{
   updateEmbed();
 };
 dialog.addEventListener('close', () => {
+  clearTimeout(refreshTimer);
+  setFamilyMenu(false);
+  suspendBackground(false);
   sample.replaceChildren();
   if (!editor.hidden){
     updateEmbed();
     applyStage();
   }
 });
-function portableHTML() {
-  return customElements.get('mercury-card').documentFor(embedOptions());
+function portableHTML(options=embedOptions()) {
+  return customElements.get('mercury-card').documentFor(options);
 }
 // Use the original editable file for a default card download.
 let previewURL, standaloneURL;
@@ -305,8 +405,9 @@ function updateEmbed(onlyLayout = false) {
       ' Use data-mercury-scope to choose the area on your site.' : '';
   $('#scatterHint').textContent = $('#interactive').checked ? gesture + ' to scatter the metal.' + tip :
     'Interaction is off. The card still renders and plays your selected intro.';
-  previewEmbed();
-  const {mode,finish:metal} = embedOptions();
+  const options=embedOptions();
+  previewEmbed(options);
+  const {mode,finish:metal,text,logo:artwork,...attributes} = options;
   const fill = shape.value === 'fill';
   const placement = maxWidth() ? 'max-width:' + maxWidth() + 'px;' +
     ['margin-right:auto;', 'margin-inline:auto;', 'margin-left:auto;'][position.selectedIndex] : '';
@@ -321,8 +422,8 @@ function updateEmbed(onlyLayout = false) {
   const frame = (content) => `<iframe title="Mercury ${logo?'logo':'lettering'}" loading="lazy"\n  style="${frameStyle}"\n  ${content}></iframe>`;
   if (format === 'frame') {
     hint.textContent = 'Paste the entire iframe. Everything is included, even offline. Your editor must allow srcdoc and scripts.';
-    const links=advancedOptions().href?' allow-popups allow-popups-to-escape-sandbox':'';
-    snippet.value = frame('sandbox="allow-scripts'+links+'"\n  srcdoc="' + escapeAttr(portableHTML()) + '"');
+    const links=options.href?' allow-popups allow-popups-to-escape-sandbox':'';
+    snippet.value = frame('sandbox="allow-scripts'+links+'"\n  srcdoc="' + escapeAttr(portableHTML(options)) + '"');
   } else if (format === 'hosted') {
     hint.textContent = 'Download the HTML and host it next to your page. Change src if you put it elsewhere.';
     snippet.value = frame('src="./mercury-typography.html"');
@@ -330,11 +431,11 @@ function updateEmbed(onlyLayout = false) {
     const local = format === 'local';
     const script = local ? '<script defer src="./mercury.js"></script>' :
       `<script defer src="${mercuryURL}"\n  integrity="${mercuryIntegrity}"\n  crossorigin="anonymous"></script>`;
-    const data = logo ? 'logo="'+logo+'"' : 'text="'+escapeAttr(label)+'"';
+    const data = artwork ? 'logo="'+artwork+'"' : 'text="'+escapeAttr(text)+'"';
     hint.textContent = local
       ? 'Save mercury.js next to your page. Include it once for all your cards. No external host is needed.'
       : 'Load Mercury once per page. jsDelivr serves the pinned file from GitHub. No other library is required.';
-    const attrs = Object.entries(layoutOptions()).map(([key,value]) => '\n  '+key+'="'+escapeAttr(value)+'"').join('');
+    const attrs = Object.entries(attributes).map(([key,value]) => '\n  '+key+'="'+escapeAttr(value)+'"').join('');
     const dimensions = (fill || placement ? 'display:block;width:100%;' + placement : '') +
       (fill ? 'height:100%' : shape.value === '3.5' ? '' : '--mercury-ratio:' + shape.value);
     const style = dimensions ? '\n  style="' + dimensions + '"' : '';
@@ -353,14 +454,21 @@ $('#embedFile').onclick = () => {
     document.body.append(link); link.click(); link.remove();
   }
 };
+function suspendBackground(suspend){
+  for(const el of document.querySelectorAll('#stage mercury-card iframe,.brand-logo mercury-card iframe')){
+    el.contentWindow?.postMessage({channel:'dimensional',action:suspend?'suspend':'resume'},
+      location.origin==='null'?'*':location.origin);
+  }
+}
 $('#embed').onclick = () => {
   $('#designText').value=word.value;
   dialog.showModal();
+  suspendBackground(true);
   updateEmbed(true);
-  dialog.scrollTop = $('#customize').scrollTop = 0;
+  $('.studio').scrollTop=$('.studio-view').scrollTop=$('#customize').scrollTop=0;
 };
 $('#close').onclick = () => dialog.close();
-let refreshTimer;
+let refreshTimer, lastSliderUpdate=0;
 function refreshControls(event) {
   clearTimeout(refreshTimer);
   const id = event.target.id;
@@ -377,7 +485,13 @@ function refreshControls(event) {
     finish=$('#finishChoice').selectedIndex;
     $('#tintEnabled').checked=false;
   }
-  if(event.type==='input')refreshTimer=setTimeout(()=>updateEmbed(true),event.target.type==='range'?24:90);
+  if(event.type==='input'&&event.target.type==='range'){
+    // Keep the preview moving during a drag, even when input arrives faster
+    // than we can serialize a logo-heavy snippet.
+    const delay=Math.max(0,(logo?60:30)-(performance.now()-lastSliderUpdate));
+    refreshTimer=setTimeout(()=>{lastSliderUpdate=performance.now();updateEmbed(true);},delay);
+  }
+  else if(event.type==='input')refreshTimer=setTimeout(()=>updateEmbed(true),90);
   else updateEmbed(true);
 }
 dialog.addEventListener('input',refreshControls);
@@ -484,6 +598,8 @@ $('#save').addEventListener('click', e => {
 });
 
 async function copyEmbed() {
+  clearTimeout(refreshTimer);
+  updateEmbed(true);
   clearTimeout(feedbackTimer);
   let message;
   try {

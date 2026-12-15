@@ -14,9 +14,9 @@
   <meta name="twitter:card" content="summary_large_image">
   <title>Profile Cards · MTSK Studio</title>
   <link rel="icon" href="mark.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="gallery.css?v=mercury-5787fda">
-  <script id="mercuryScript" defer src="mercury.bundle.js?v=5787fda"></script>
-  <script defer src="gallery.js?v=mercury-5787fda"></script>
+  <link rel="stylesheet" href="gallery.css?v=mercury-8008386">
+  <script id="mercuryScript" defer src="mercury.bundle.js?v=8008386"></script>
+  <script defer src="gallery.js?v=mercury-8008386"></script>
 </head>
 <body>
   <svg width="0" height="0" fill="none" aria-hidden="true" style="position:absolute"><defs>
@@ -130,11 +130,17 @@
         </div>
         <div id="result" role="status"></div>
         <dialog id="embedDialog" aria-labelledby="dialogTitle" data-mercury-scope>
-          <div class="row"><h2 id="dialogTitle">Embed Mercury</h2><button id="close" aria-label="Close" type="button">×</button></div>
+          <div class="row studio-head"><h2 id="dialogTitle">Embed Mercury</h2><button id="close" aria-label="Close" type="button">×</button></div>
           <div class="studio">
           <div class="studio-view">
-          <div class="row sample-heading"><span>Live preview</span><button type="button" id="playIntro">Replay intro</button></div>
-          <div id="sample" aria-label="Interactive embed preview"></div>
+          <div class="preview-panel">
+            <div class="row sample-heading">
+              <span>Live preview</span>
+              <label>Intro<select id="intro"><option value="none">None</option><option value="assemble">Assemble</option><option value="fade">Fade in</option></select></label>
+              <button type="button" id="playIntro" aria-controls="sample">Play intro</button>
+            </div>
+            <div id="sample" aria-label="Interactive embed preview"></div>
+          </div>
           <fieldset>
             <legend>Appearance</legend>
             <label><input type="radio" name="appearance" value="card" checked> With card</label>
@@ -166,11 +172,7 @@
             </select>
           </div>
           <p id="embedHint" aria-live="polite"></p>
-          <button id="embedFile" type="button" hidden>Download HTML</button>
           <textarea id="snippet" aria-label="HTML embed code" rows="4" readonly spellcheck="false" wrap="off" dir="ltr"></textarea>
-          <div class="row"><span id="feedback" role="status"></span>
-            <button type="button" id="copy" command="--copy" commandfor="snippet">Copy code</button>
-          </div>
           </div>
           <section id="customize" aria-label="Customize the preview">
             <div class="row tune-head"><h3>Customize</h3><button type="button" id="resetAll">Reset settings</button></div>
@@ -185,10 +187,7 @@
                 </div>
                 <div class="range-list" id="physics"></div>
                 <p>Radius sets the cursor’s reach. Push strength sets the force. Scatter strength affects the tap burst. Clear the radius to scale it with the card.</p>
-                <div class="pair">
-                  <label>Intro<select id="intro"><option value="none">None</option><option value="assemble">Assemble</option><option value="fade">Fade in</option></select></label>
-                  <label>Quality<select id="quality"><option value="auto">Automatic</option><option value="high">High</option><option value="low">Low power</option></select></label>
-                </div>
+                <label>Quality<select id="quality"><option value="auto">Automatic · Liquid edges</option><option value="high">High · Smooth edges</option><option value="low">Low power</option></select></label>
               </div>
             </details>
             <details id="materials">
@@ -212,13 +211,22 @@
               <div class="tune">
                 <label>Card text <input id="designText" type="text" placeholder="MTSK" dir="auto" autocomplete="off" spellcheck="false" aria-describedby="letterCount"></label>
                 <p id="letterCount"></p>
-                <label>Font family<input id="font" type="text" maxlength="80" placeholder="Automatic" list="families" autocomplete="off"></label>
-                <datalist id="families"><option>Arial</option><option>Arial Black</option><option>Georgia</option><option>Verdana</option><option>Impact</option><option>Courier New</option><option>system-ui</option><option>monospace</option></datalist>
+                <div class="family-search">
+                  <label for="font">Font family</label>
+                  <div class="family-field">
+                    <input id="font" type="text" maxlength="80" placeholder="Search or type a font" role="combobox" aria-autocomplete="list" aria-controls="families" aria-expanded="false" autocomplete="off" spellcheck="false">
+                    <button type="button" id="fontToggle" aria-label="Show font families" aria-controls="families" aria-expanded="false" tabindex="-1"></button>
+                  </div>
+                  <div class="family-menu" hidden>
+                    <div id="families" role="listbox" aria-label="Font families"></div>
+                    <p id="fontMessage" role="status" hidden></p>
+                  </div>
+                </div>
                 <div class="pair">
                   <label>Weight<select id="weight"><option value="">Auto</option><option>100</option><option>200</option><option>300</option><option>400</option><option>500</option><option>600</option><option>700</option><option>800</option><option>900</option><option>1000</option></select></label>
                   <label>Letter spacing<input type="number" id="spacing" min="-20" max="100" placeholder="Auto"></label>
                 </div>
-                <p>Use an installed font. Unavailable faces fall back to the system. Letter spacing is measured before fitting the text.</p>
+                <p>Choose a font or type an installed family name. Visitors without it will see a fallback font.</p>
               </div>
             </details>
           <details id="sizing">
@@ -267,6 +275,11 @@
               </div>
             </details>
           </section>
+          </div>
+          <div class="row studio-foot">
+            <span id="feedback" role="status"></span>
+            <button id="embedFile" type="button" hidden>Download HTML</button>
+            <button type="button" id="copy" command="--copy" commandfor="snippet">Copy code</button>
           </div>
         </dialog>
       </section>

@@ -207,7 +207,9 @@ Hover and drag share the spring positions with the outer layer, which clips out 
 
 The scene converts `radius` from CSS pixels to simulation units with `2 * radius / canvasHeight`. This keeps the brush circular at different display densities. `strength` multiplies the local push. `scatter-strength` sets the separate burst energy. The renderer advances stiff springs in bounded steps and shades once per frame. The `recovery` setting retimes particle motion independently of the lighting, while `speed` changes both. The `quality` setting limits the longest render dimension to 960, 1800 or 2880 pixels for low, auto and high respectively.
 
-The preview and gallery use the same component as the public embed. For a hosted HTML export, `MercuryCard.documentFor()` serializes validated artwork and escaped attributes into the standalone scene. Normal attribute changes on a live component are grouped before updating the frame. A mode change recreates the document. Call `card.replay()` to replay the intro.
+The preview and gallery use the same component as the public embed. For a hosted HTML export, `MercuryCard.documentFor()` serializes validated artwork and escaped attributes into the standalone scene. Normal attribute changes on a live component are grouped before updating the frame. A mode change recreates the document. A call to `card.replay()` travels with pending edits, waits for the artwork and reuses the existing mask. Use it on explicit user input. Automatic playback respects reduced motion.
+
+At rest the renderer reuses the letter positions and updates just the moving side beads. With no decorative beads it can also reuse the entire density field. During editing, the gallery suspends the obscured card and header. On High, the shader reads the antialiased glyph mask for coverage and bevels where particles have settled. Loose drops keep their own shapes. Canvas 2D clips settled metal to the same outline and caches the painted layer.
 
 **Host requirements**
 
@@ -223,6 +225,7 @@ The preview and gallery use the same component as the public embed. For a hosted
 3. Run `python tools/test-mercury.py` with Python Playwright and its Chromium browser installed. It blocks external requests, checks independent instances and tests pointer and touch input with the normal renderer and the forced Canvas fallback. The test tools are not needed by visitors.
 4. Run `python tools/test-mercury-options.py` for settings, input limits, links, logos, intro playback and viewport scatter. Set the `BROWSER` environment variable to `firefox` or `webkit` to repeat that suite with another installed Playwright browser.
 5. Verify the generated snippets in a second origin with Pages blocked. Test two independent cards, special characters, a logo, transparency, touch, pointer movement, double-tap, resize, and WebGL disabled. For self-hosted options, block all remote requests.
+6. Run `python tools/test-mercury-editor.py` for the dialog, repeated playback, reduced motion, keyboard and touch font selection, quality, links and background suspension. The test serves the gallery and a test destination locally through Playwright.
 
 ## Performance and recovery
 

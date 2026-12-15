@@ -60,13 +60,17 @@ Use a browser with WebGL 2 for the full collection. Illustrated has a software f
 
 Try **Copy embed → Interaction and motion → Wide push**. Move through the gap between the T and S in MTSK. Increase **Radius** to reach more of each letter or **Push strength** to move the same particles farther. **Scatter strength** controls the tap burst separately. Preview the result, then choose **Copy code**.
 
+Choose **Assemble** or **Fade in** above the preview and press **Replay intro** to repeat it. From **None**, **Play intro** selects Assemble. Choose **None** again if you want the embed to start with the finished artwork.
+
+Under **Typography**, start typing a font name. Prefix matches appear first. Select a result with a tap or use the arrow keys and Enter. You can also enter a custom installed family. Mercury never downloads fonts.
+
 ### Add Mercury to a website
 
 Load the script once per page. Add a `<mercury-card>` wherever you want a design.
 
 ```html
-<script defer src="https://cdn.jsdelivr.net/gh/mtsk-studio/profile-cards@5787fda66fc33d2b57d4186178570b52083b6954/mercury.js"
-  integrity="sha384-bWVytH8GQUBHuJMIKFZaeNJNay9MUSXFI/N6qqd2HGyBvK7sHy9z/bNo/1DbS+Y+"
+<script defer src="https://cdn.jsdelivr.net/gh/mtsk-studio/profile-cards@80083868c0bf6c52d64b3a9600b6d987d609f2f1/mercury.js"
+  integrity="sha384-v6/rSijYvmGGEC6/mIQuMzICsVRm/5u9JvNhzTgjMN5jVwu4c7tMQToGIzgCStsY"
   crossorigin="anonymous"></script>
 <mercury-card text="MTSK" finish="gold" mode="text"
   radius="90" strength="4" box="viewport" trigger="double"></mercury-card>
@@ -74,7 +78,7 @@ Load the script once per page. Add a `<mercury-card>` wherever you want a design
 
 Set `finish` to `silver`, `gold` or `copper`. Use `mode="card"` to add the background, droplets and metal switch. By default the card follows the available width and uses a 3.5 : 1 banner. In **Copy embed → Size and layout**, try a square, portrait or custom container before copying the code.
 
-This snippet loads [a fixed version of mercury.js](https://github.com/mtsk-studio/profile-cards/blob/5787fda66fc33d2b57d4186178570b52083b6954/mercury.js) through jsDelivr. The browser checks the file against the integrity hash. The embed makes no requests to GitHub Pages.
+This snippet loads [a fixed version of mercury.js](https://github.com/mtsk-studio/profile-cards/blob/80083868c0bf6c52d64b3a9600b6d987d609f2f1/mercury.js) through jsDelivr. The browser checks the file against the integrity hash. The embed makes no requests to GitHub Pages.
 
 <details>
 <summary>All 27 Mercury attributes</summary>
@@ -113,8 +117,8 @@ Use these attributes on `<mercury-card>`. Omit any you want Mercury to choose. T
 | `trigger` | `double` (default) or `tap`. Enter scatters when the canvas has focus. |
 | `recovery` | 0.4–12 seconds at normal speed, default 2.26. Sets the return timing. Local spring motion settles gradually. |
 | `speed` | 0.1–4, default 1. Multiplies playback speed, including recovery. |
-| `intro` | `none` (embed default), `assemble` or `fade`. Use `card.replay()` to restart. Reduced motion skips the intro. |
-| `quality` | `auto` (default), `low` or `high`. Try low on battery-powered devices or when showing many cards. |
+| `intro` | `none` (embed default), `assemble` or `fade`. Reduced motion skips automatic intros. Use `card.replay()` for an explicit replay, such as a button press. |
+| `quality` | `auto` (default) keeps a little liquid texture. `high` follows the smooth text or logo outline as it settles. Use `low` to reduce graphics work. |
 | `href` | Full HTTP or HTTPS address. The arrow opens a new tab. With `trigger="double"` a single tap also opens it. With `trigger="tap"` use the arrow to navigate. With `interactive="no"` the entire card is a link. |
 
 </details>
