@@ -227,6 +227,7 @@ let userPaused=false,settleAt=0,fieldReady=false
 function disturb(seconds=2){fieldReady=false;settleAt=max(settleAt,clock+seconds)}
 const params=new URLSearchParams(location.search)
 const saved=document.documentElement.dataset
+let singleTap=saved.trigger==='tap',sectionScatter=false
 function placement({layout,align,valign,padding}){
  return {
   layout:layout==='vertical'||layout==='horizontal'?layout:'auto',
@@ -357,7 +358,7 @@ function makeText(intro=true){
   ctx.drawImage(logo,(w-logo.width*k)/2,(h-logo.height*k)/2,logo.width*k,logo.height*k)
  }else rows=paintLabel(ctx,w,h)
  cv.dataset.lines=rows
- cv.setAttribute('aria-label','Mercury Typography, '+(logo?'custom logo':name)+'. Drag to move the metal or double-tap to scatter. Space pauses motion. R resets.')
+ describeInput()
  const pixels=ctx.getImageData(0,0,w,h),data=pixels.data
  let left=w,right=0,top=h,bottom=0,dark=255,light=0
  for(let i=0;i<data.length;i+=4)if(data[i+3]>100){
@@ -606,8 +607,20 @@ function play(){
  deadline=0;wake()
 }
 const pointers=new Set()
+let pressStart=null,previousTap=null
+function clearTaps(){pressStart=previousTap=null}
+function describeInput(){
+ const gesture=singleTap?'Tap':'Double-tap'
+ cv.setAttribute('aria-label','Mercury Typography, '+(logo?'custom logo':name)+'. Drag to move the metal. '+gesture+' or press Enter to scatter. Space pauses motion. R resets.')
+}
+cv.addEventListener('mercury-input',e=>{
+ clearTaps()
+ singleTap=e.detail.trigger==='tap'
+ sectionScatter=e.detail.box==='no'
+ describeInput()
+})
 function restart(){
- pointers.clear();hold=pointer=false
+ pointers.clear();clearTaps();hold=pointer=false
  clock=px=py=focus=lift=press=velocity=previous=deadline=0
  pitch=spacing=1;settleAt=0;fieldReady=false
  if(dirty){typesetAspect=0;resize()}else makeText()
@@ -636,7 +649,40 @@ if(!bare&&!saved.embed&&!saved.logo&&window===parent&&!params.has('text')){
 }
 const chosen=['silver','gold','copper'].indexOf(params.get('finish'))
 if(chosen>0){setMetal(chosen);tint=colors[chosen].slice();dot.classList.remove('show')}
-let lastTap=-Infinity,tapX=0,tapY=0,tapId=null
+// On a section embed, one tap pushes a wider ring than a drag. Apply the
+// impulse once so a quick touch still registers between animation frames.
+function ripple(x,y){
+ const radius=.68*min(1,asp)
+ disturb()
+ for(const p of letters){
+  const dx=p.x-x,dy=p.y-y
+  const d2=dx*dx+dy*dy
+  if(d2>=radius*radius)continue
+  const distance=sqrt(d2)
+  const strength=radius*3.4*(1-distance/radius)/max(.035,distance)
+  p.vx+=dx*strength
+  p.vy+=dy*strength
+  p.time=max(p.time,clock+.11)
+ }
+ wake()
+}
+function finishTap(e){
+ const start=pressStart
+ pressStart=null
+ const now=performance.now()
+ if(e.type!=='pointerup'||now-start.time>=600||hypot(e.clientX-start.x,e.clientY-start.y)>12){
+  previousTap=null
+  return
+ }
+ if(singleTap||(previousTap&&previousTap.type===e.pointerType&&now-previousTap.time<330&&
+    hypot(e.clientX-previousTap.x,e.clientY-previousTap.y)<25)){
+  previousTap=null
+  explode()
+ }else{
+  previousTap={time:now,type:e.pointerType,x:e.clientX,y:e.clientY}
+  if(sectionScatter&&!burst)ripple(start.mx,start.my)
+ }
+}
 function track(e){
  const r=cv.getBoundingClientRect()
  if(!r.width||!r.height)return
@@ -651,22 +697,17 @@ cv.onpointerdown=e=>{
  try{cv.setPointerCapture?.(e.pointerId)}catch{ /* The pointer may have already left. */ }
  pointers.add(e.pointerId)
  play();track(e);hold=true
- if(e.isPrimary){
-  if(cv.dataset.tap==='1')tapId=e.pointerId
-  else if(performance.now()-lastTap<330&&hypot(e.clientX-tapX,e.clientY-tapY)<25)explode()
-  lastTap=performance.now();tapX=e.clientX;tapY=e.clientY
- }
+ if(e.isPrimary&&pointers.size===1)
+  pressStart={id:e.pointerId,x:e.clientX,y:e.clientY,mx,my,time:performance.now()}
+ else clearTaps()
 }
 cv.onpointermove=e=>{
- if(e.pointerId===tapId&&hypot(e.clientX-tapX,e.clientY-tapY)>12)tapId=null
+ if(e.pointerId===pressStart?.id&&hypot(e.clientX-pressStart.x,e.clientY-pressStart.y)>12)clearTaps()
  if(e.isPrimary)track(e)
 }
 cv.onpointerup=cv.onpointercancel=cv.onlostpointercapture=e=>{
  if(!pointers.delete(e.pointerId))return
- if(e.pointerId===tapId){
-  if(e.type==='pointerup'&&performance.now()-lastTap<600)explode()
-  tapId=null
- }
+ if(e.pointerId===pressStart?.id)finishTap(e)
  if(!pointers.size){
   hold=false
   if(e.pointerType!=='mouse')pointer=false
@@ -681,10 +722,10 @@ window.onkeydown=e=>{
  if(e.key===' '&&e.target.tagName!=='BUTTON'){e.preventDefault();paused=!paused;userPaused=paused;report();wake()}
  if(e.key.toLowerCase()==='r')restart()
 }
-window.onblur=()=>{pointers.clear();hold=pointer=false;}
+window.onblur=()=>{pointers.clear();clearTaps();hold=pointer=false;}
 function visibility(){
  previous=deadline=0
- if(!shown||document.hidden){endBurst();cancelAnimationFrame(raf);raf=0;pointers.clear();pointer=hold=false}
+ if(!shown||document.hidden){endBurst();cancelAnimationFrame(raf);raf=0;pointers.clear();clearTaps();pointer=hold=false}
  else wake()
 }
 document.addEventListener('visibilitychange',visibility)

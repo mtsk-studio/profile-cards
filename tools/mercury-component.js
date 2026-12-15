@@ -99,14 +99,15 @@
     static observedAttributes = ['text', 'finish', 'mode', 'logo', 'box', 'trigger', ...placement];
 
     // The same document is used for the live frame and portable HTML exports.
-    static documentFor({text, finish, mode, logo, ...options} = {}) {
+    static documentFor({text, finish, mode, logo, trigger, ...options} = {}) {
       const metal = finishes.includes(finish) ? finish : 'silver';
       const data = image(logo);
       const artwork = data ? 'data-logo="' + data + '"' : 'data-text="' + attr(text || 'MTSK') + '"';
       const attrs = artwork + ' data-finish="' + metal + '" data-mode="' + (mode === 'text' ? 'text' : 'card') + '"';
+      const gesture = trigger === 'tap' ? ' data-trigger="tap"' : '';
       const settings = placement.filter(key => options[key] != null)
         .map(key => ' data-' + key + '="' + attr(String(options[key])) + '"').join('');
-      return scene.replace('<html lang="en">', () => '<html lang="en" data-embed="1" ' + attrs + settings + '>');
+      return scene.replace('<html lang="en">', () => '<html lang="en" data-embed="1" ' + attrs + gesture + settings + '>');
     }
 
     #frame;
@@ -124,6 +125,8 @@
     set logo(value) { this.setAttribute('logo', value); }
     get box() { return this.getAttribute('box') === 'no' ? 'no' : 'yes'; }
     set box(value) { this.setAttribute('box', value); }
+    get trigger() { return this.getAttribute('trigger') === 'tap' ? 'tap' : 'double'; }
+    set trigger(value) { this.setAttribute('trigger', value); }
     get placement() {
       return Object.fromEntries(placement.map(key => [key, this.getAttribute(key)]));
     }
@@ -152,7 +155,7 @@
             }
           };
         });
-        canvas.dataset.tap = this.getAttribute('trigger') === 'tap' ? '1' : '0';
+        this.#gesture();
         this.#ready = true;
         if (this.#pending) this.#sync();
         this.dispatchEvent(new Event('mercury-ready'));
@@ -173,14 +176,19 @@
 
     attributeChangedCallback(key, before, after) {
       if (!this.#frame || before === after) return;
-      if (key === 'box') { this.#burst?.close(); return; }
-      if (key === 'trigger') {
-        const canvas=this.#frame.contentDocument?.querySelector('canvas');
-        if (canvas) canvas.dataset.tap = after === 'tap' ? '1' : '0';
+      if (key === 'box' || key === 'trigger') {
+        if (key === 'box') this.#burst?.close();
+        this.#gesture();
         return;
       }
       if (key === 'mode' && this.mode !== this.#mode) this.#mount();
       else this.#sync();
+    }
+
+    #gesture() {
+      this.#frame.contentDocument?.querySelector('canvas')?.dispatchEvent(
+        new CustomEvent('mercury-input', {detail:{trigger:this.trigger,box:this.box}})
+      );
     }
 
     #mount() {
@@ -189,7 +197,7 @@
       this.#ready = this.#pending = false;
       this.#mode = this.mode;
       this.#frame.title = this.logo ? 'Mercury logo' : 'Mercury lettering · ' + this.text;
-      let html = MercuryCard.documentFor({text:this.text, finish:this.finish, mode:this.mode, logo:this.logo, ...this.placement});
+      let html = MercuryCard.documentFor({text:this.text, finish:this.finish, mode:this.mode, logo:this.logo, trigger:this.trigger, ...this.placement});
       if (nonce) {
         const token = attr(nonce);
         html = html.replace(/<(script|style)>/g, (_, tag) => '<' + tag + ' nonce="' + token + '">');

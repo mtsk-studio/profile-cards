@@ -99,13 +99,21 @@ def check(browser, fallback):
     card.evaluate("""el=>{
         el.parentElement.setAttribute('data-mercury-scope','')
         el.box='no'
-        el.setAttribute('trigger','tap')
+        el.setAttribute('trigger','double')
         el.text='404'
         el.style.height='140px'
     }""")
     first.wait_for_function("name==='404' && innerHeight===140 && !dirty && typesetAspect>2")
-    canvas.tap()
     layer = page.locator('canvas[data-mercury-scatter]')
+    canvas.tap()
+    first.wait_for_function("""letters.some(p=>Math.hypot(p.a-mx,p.h-my)>.43 &&
+        Math.hypot(p.x-p.a,p.y-p.h)>.004)""")
+    assert layer.count()==0 and first.evaluate("!burst && letterScale===1")
+    page.wait_for_timeout(360)
+    box = canvas.bounding_box()
+    x,y = box["x"]+box["width"]/2,box["y"]+box["height"]/2
+    page.touchscreen.tap(x,y)
+    page.touchscreen.tap(x,y)
     first.wait_for_function("burst && clock-burstStart>.35")
     assert layer.count()==1
     assert layer.evaluate("""c=>{
@@ -113,6 +121,8 @@ def check(browser, fallback):
         const pixels=ctx.getImageData(Math.floor(.55*w),0,Math.floor(.45*w),h).data
         return getComputedStyle(c).pointerEvents==='none' && pixels.some((v,i)=>i%4===3 && v>40)
     }""")
+    card.evaluate("el=>el.trigger='tap'")
+    assert ' Tap or press Enter' in canvas.get_attribute("aria-label")
     canvas.tap()
     first.wait_for_function("burst && clock-burstStart<.35")
     assert layer.count()==1
