@@ -286,10 +286,13 @@ body:has(#embedDialog[open]){overflow:hidden}
 #editor #font{width:100%;padding-right:42px}
 #editor #fontToggle{position:absolute;inset:0 0 0 auto;min-height:0;width:42px;padding:0;background:none;border:0;color:#c7d2da}
 .family-menu{padding:4px;background:var(--page);border:1px solid #ffffff30;border-radius:9px}
-#families{max-height:min(185px,25dvh);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
-#families [role=option]{padding:8px 10px;border-radius:5px;font-size:15px;line-height:1.6;cursor:pointer}
-#families [role=option]:hover{background:#ffffff0f}
-#families [aria-selected=true]{color:var(--mint);background:#9affdb16}
+#families{max-height:min(204px,27dvh);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;overflow-anchor:none}
+#editor #families [role=option]{width:100%;min-height:44px;padding:8px 10px;justify-content:space-between;border:0;border-radius:5px;font-size:16px;font-weight:400;line-height:1.5;user-select:none;touch-action:pan-y}
+#editor #families [role=option]:hover{background:#ffffff0f}
+#editor #families [aria-selected=true]{color:var(--mint);background:#9affdb16}
+#editor #families [aria-selected=true]::after{content:'✓';font:14px system-ui}
+#editor #fontNote{font-size:12px;overflow-wrap:anywhere}
+#editor #fontNote.unavailable{color:#ffd597}
 #fontMessage{padding:8px}
 #editor #linkHint.invalid{color:#ffb49d}
 #sample{margin-top:10px}

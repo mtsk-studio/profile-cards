@@ -68,8 +68,8 @@ let label = 'MTSK', logo = '', typingTimer, feedbackTimer, lastMessage = '', rev
 const metals = ['silver','gold','copper'];
 const escapeAttr = s => s.replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;').replaceAll('>','&gt;');
 // Commit and digest are a pair. The public snippet never follows main or the gallery URL.
-const mercuryURL = 'https://cdn.jsdelivr.net/gh/mtsk-studio/profile-cards@80083868c0bf6c52d64b3a9600b6d987d609f2f1/mercury.js';
-const mercuryIntegrity = 'sha384-v6/rSijYvmGGEC6/mIQuMzICsVRm/5u9JvNhzTgjMN5jVwu4c7tMQToGIzgCStsY';
+const mercuryURL = 'https://cdn.jsdelivr.net/gh/mtsk-studio/profile-cards@4be17cf5808634d5694e7cc46a4d141884ba02da/mercury.js';
+const mercuryIntegrity = 'sha384-M+ML/eP6nFzSUS7qPKEqOIfLjHPEhBbq8x+WaxH4Xw0o7itXtVLMhyMAi3CESN1Z';
 const shape = $('#shape'), sample = $('#sample');
 // Suggestions work offline. Never request access to the visitor's font list.
 const fontInput=$('#font'), familyList=$('#families'), fontToggle=$('#fontToggle');
@@ -83,8 +83,28 @@ const familyNames=[
   'Palatino Linotype','Roboto','Rockwell','Segoe UI','Tahoma','Times New Roman',
   'Trebuchet MS','Verdana','serif','sans-serif','monospace','system-ui','cursive','fantasy'
 ].sort((a,b)=>a.localeCompare(b,'en'));
-let highlighted=-1;
+let highlighted=-1, familyPress=null, lastFont;
+// Check only the requested face. A missing family leaves different widths
+// with two different fallback faces. No font enumeration or downloads.
+function describeFont(font){
+  if(font===lastFont)return;
+  lastFont=font;
+  const note=$('#fontNote');
+  note.hidden=!font;
+  if(!font)return;
+  const context=document.createElement('canvas').getContext('2d');
+  const measure=base=>{
+    context.font='40px "'+font+'",'+base;
+    return context.measureText('Wm.Qgi a8 01').width;
+  };
+  const missing=!['system-ui','sans-serif','serif','monospace','cursive','fantasy'].includes(font)&&
+    measure('monospace')!==measure('serif');
+  note.classList.toggle('unavailable',missing);
+  note.textContent=missing?font+' is unavailable here. The preview uses a fallback. The embed keeps your choice.':
+    'Selected font · '+font;
+}
 function setFamilyMenu(open){
+  familyPress=null;
   familyMenu.hidden=!open;
   fontInput.setAttribute('aria-expanded',String(open));
   fontToggle.setAttribute('aria-expanded',String(open));
@@ -104,9 +124,11 @@ function listFamilies(all=false){
   const choices=query?[...starts,...contains]:['',...starts];
   setFamilyMenu(true);
   familyList.replaceChildren(...choices.map((family,i)=>{
-    const option=document.createElement('div');
+    const option=document.createElement('button');
+    option.type='button';
+    option.tabIndex=-1;
     option.setAttribute('role','option');
-    option.setAttribute('aria-selected',String(family===fontInput.value));
+    option.setAttribute('aria-selected',String(family.toLowerCase()===fontInput.value.trim().toLowerCase()));
     option.id='family-'+i;
     option.dataset.value=family;
     option.style.fontFamily=family;
@@ -117,13 +139,17 @@ function listFamilies(all=false){
   message.hidden=!!choices.length;
   message.textContent=choices.length?'':'No suggestions. Press Enter to use this installed family name.';
   familyList.scrollTop=0;
+  if(all&&fontInput.value){
+    const current=familyList.querySelector('[aria-selected=true]');
+    if(current)familyList.scrollTop=current.offsetTop-familyList.firstElementChild.offsetTop-44;
+  }
   $('.family-search').scrollIntoView({block:'nearest'});
 }
 function selectFamily(option){
   if(option)fontInput.value=option.dataset.value;
   setFamilyMenu(false);
   clearTimeout(refreshTimer);
-  updateEmbed(true);
+  fontInput.dispatchEvent(new Event('change',{bubbles:true}));
 }
 fontInput.addEventListener('focus',()=>listFamilies(true));
 fontInput.addEventListener('click',()=>{if(familyMenu.hidden)listFamilies(true);});
@@ -135,8 +161,42 @@ fontToggle.onclick=()=>{
   fontInput.focus({preventScroll:true});
   if(familyMenu.hidden)listFamilies(true);
 };
-familyList.onmousedown=e=>e.preventDefault();
-familyList.onclick=e=>{if(e.target.matches('[role=option]'))selectFamily(e.target);};
+// Keep the row pressed at the start of a click, even if a wheel finishes
+// scrolling before release. Never turn a swipe or cancelled press into a pick.
+function pressFamily(e){
+  const row=e.target.closest('[role=option]');
+  if(!row||e.isPrimary===false||e.button!==0)return;
+  familyPress={id:e.pointerId,x:e.clientX,y:e.clientY,row,scroll:familyList.scrollTop};
+  if(e.pointerType==='mouse'||!e.pointerType)e.preventDefault();
+  if(e.pointerId!=null)row.setPointerCapture?.(e.pointerId);
+}
+familyList.onpointerdown=pressFamily;
+familyList.onpointermove=e=>{
+  const press=familyPress;
+  if(press?.id===e.pointerId&&Math.hypot(e.clientX-press.x,e.clientY-press.y)>10)press.cancelled=true;
+};
+familyList.onpointercancel=()=>{familyPress=null;};
+function releaseFamily(e){
+  const press=familyPress;
+  if(!press||press.id!==e.pointerId)return;
+  press.cancelled||=Math.hypot(e.clientX-press.x,e.clientY-press.y)>10||
+    (e.pointerType==='touch'&&Math.abs(press.scroll-familyList.scrollTop)>6);
+  // Some touch hosts omit the compatibility click after scrolling.
+  requestAnimationFrame(()=>{
+    if(press===familyPress&&!press.cancelled)selectFamily(press.row);
+  });
+}
+familyList.onpointerup=releaseFamily;
+// Touch-enabled Firefox can deliver mouse input with no pointer events.
+familyList.onmousedown=e=>{
+  if(familyPress?.id==null)pressFamily(e);
+  else e.preventDefault();
+};
+familyList.onmouseup=releaseFamily;
+familyList.onclick=e=>{
+  const row=e.target.closest('[role=option]');
+  if(row&&!familyMenu.hidden&&!familyPress?.cancelled)selectFamily(familyPress?.row||row);
+};
 fontInput.addEventListener('keydown',event=>{
   if(event.isComposing)return;
   const key=event.key;
@@ -259,7 +319,7 @@ function advancedOptions() {
   const invalid=!!link&&!values.href;
   $('#linkHint').classList.toggle('invalid',invalid);
   $('#linkHint').textContent=invalid?'Enter a full http:// or https:// address without credentials. This link will be omitted.':
-    'The arrow opens a new tab. In double-tap mode, a single tap also follows the link. Disable interaction to link the whole surface.';
+    'Double-tap or double-click to open the link. A single tap stays on the card. Keyboard users can focus the link and press Enter.';
   return values;
 }
 function layoutOptions() {
@@ -293,6 +353,7 @@ function previewEmbed(options) {
     : 'Set a max width to position the card inside a wider section. Padding uses the shorter side.';
   const card = sample.firstElementChild || document.createElement('mercury-card');
   configure(card,options);
+  describeFont(options.font);
   sample.classList.toggle('clear',options.mode==='text');
   $('#finishChoice').selectedIndex=finish;
   $('#playIntro').textContent=options.intro?'Replay intro':'Play intro';
@@ -397,15 +458,22 @@ function updateEmbed(onlyLayout = false) {
     scatter.value = 'yes';
   } else if (!contained && scatter.disabled) scatter.value = scatter.dataset.previous || 'yes';
   scatter.disabled = contained;
-  const single = $('#trigger').value === 'tap';
+  const options=embedOptions();
+  const single = options.trigger === 'tap';
+  const linked=!!options.href;
+  const trigger=$('#trigger');
+  $('#triggerLabel').textContent=linked?'Single tap':'Trigger';
+  trigger.options[0].textContent=linked?'Ripple':'Double tap';
+  trigger.options[1].textContent=linked?'Scatter':'Single tap';
+  trigger.disabled=options.interactive==='no';
   const gesture = single ? 'Click or tap once' : 'Double-click or double-tap';
   const tip = contained ? ' An iframe keeps the scatter inside the card. Choose a JavaScript embed for a wider area.'
     : scatter.value === 'viewport' ? ' Droplets can travel across the entire visible page.'
-    : scatter.value === 'no' ? (single ? '' : ' A single tap makes a local ripple.') +
+    : scatter.value === 'no' ? (single||linked ? '' : ' A single tap makes a local ripple.') +
       ' Use data-mercury-scope to choose the area on your site.' : '';
-  $('#scatterHint').textContent = $('#interactive').checked ? gesture + ' to scatter the metal.' + tip :
-    'Interaction is off. The card still renders and plays your selected intro.';
-  const options=embedOptions();
+  $('#scatterHint').textContent = !$('#interactive').checked ?
+    (linked?'Motion controls are off. Double-tap to open the link.':'Interaction is off. The card still renders and plays your selected intro.') :
+    (linked?'Tap once to '+(single?'scatter the metal':'make a ripple')+'. Double-tap to open the link.':gesture+' to scatter the metal.') + tip;
   previewEmbed(options);
   const {mode,finish:metal,text,logo:artwork,...attributes} = options;
   const fill = shape.value === 'fill';
@@ -632,7 +700,8 @@ function applyStage(){
   if(!card)return;
   const options=embedOptions();
   configure(card,options);
-  $('#hint').textContent=options.interactive==='no'?'Pointer interaction is off. Customize it in Copy embed.':
+  $('#hint').textContent=options.href?(options.interactive==='no'?'':(options.trigger==='tap'?'Tap to scatter. ':'Tap for a ripple. '))+'Double-tap or double-click to open the link.':
+    options.interactive==='no'?'Pointer interaction is off. Customize it in Copy embed.':
     (options.trigger==='tap'?'Tap or click':'Double-tap or double-click')+' to scatter. Drag to move the metal.';
   const limit=maxWidth();
   stage.style.maxWidth=limit?limit+'px':'';

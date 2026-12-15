@@ -201,7 +201,9 @@ Test width-only sizing, a parent with a fixed height, a live aspect ratio change
 
 With `box="no"`, the Web Component draws escaped particles on a temporary canvas in the host document. The layer follows the visible bounds of `data-mercury-scope` or a surrounding section. With `box="viewport"` it uses the whole visible page. Input remains local to the Mercury surface. The outer layer ignores pointer input and disappears on return, dismissal or removal. Plain iframe exports stay within their own bounds.
 
-Hover and drag share the spring positions with the outer layer, which clips out the card to avoid drawing particles twice. For a burst, sample the glyph and redirect a cloud toward randomized destinations. Repeated taps redirect the cloud from its current positions. The layer limits its pixel count, samples a subset of the particles and reuses a single shaded bead.
+Hover and drag share the spring positions with the outer layer, which clips out the card to avoid drawing particles twice. Bursts radiate from the input position. Both axes use the same units so the spray stays round in portrait and landscape layouts. Neighbouring droplets share a launch direction, with variations in mass, depth and drag. Gravity bends the paths and a staggered return draws the droplets back into place. Repeated bursts redirect droplets from their current positions. The layer caps its pixel count and reuses the reflective bead artwork.
+
+On a card with a destination, the second tap of a nearby pair opens the link immediately. The first tap ripples or scatters according to the trigger. A drag, cancelled pointer or second finger cancels the tap sequence. Keyboard users can activate the separate link with Enter.
 
 **Tuning the interaction**
 

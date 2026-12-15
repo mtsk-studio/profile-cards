@@ -51,7 +51,9 @@ def check(browser, mobile):
     wait("options.intro==='fade'")
     for _ in range(2):
         click("#playIntro")
-        wait("parseFloat(getComputedStyle(cv).opacity)<.65")
+        wait("parseFloat(getComputedStyle(cv).opacity)<.06")
+        wait("parseFloat(getComputedStyle(cv).opacity)>.25 && parseFloat(getComputedStyle(cv).opacity)<.9")
+    wait("parseFloat(getComputedStyle(cv).opacity)===1")
     page.select_option("#intro", "none")
     wait("options.intro==='none' && getComputedStyle(cv).opacity==='1'")
     if mobile:
@@ -83,6 +85,33 @@ def check(browser, mobile):
     click("#fontToggle")
     page.press("#font", "Escape")
     assert not page.is_visible("#families") and page.is_visible("#embedDialog")
+    # Exercise the unfiltered scrollable list, not only the search results.
+    page.fill('#font', 'Aptos')
+    page.press('#font', 'Enter')
+    wait("options.font==='Aptos'")
+    for font in ['Comic Sans MS', 'Arial Black', 'Comic Sans MS', 'Georgia', 'Comic Sans MS']:
+        click('#fontToggle')
+        option = page.locator('#families [data-value="'+font+'"]')
+        option.scroll_into_view_if_needed()
+        if mobile:
+            option.tap()
+        else:
+            rect = option.bounding_box()
+            x,y = rect['x']+40, rect['y']+rect['height']/2
+            page.mouse.move(x,y)
+            page.mouse.down()
+            # Late wheel movement should not select the adjacent option.
+            page.locator('#families').evaluate("el=>el.scrollTop+=25")
+            page.mouse.up()
+        wait('family=>options.font===family', arg=font)
+        assert page.input_value('#font') == font and not page.is_visible('#families')
+        assert 'font="'+font+'"' in page.input_value('#snippet')
+    page.select_option("#weight","400")
+    wait("options.weight===400")
+    regular = read("letters.length")
+    page.select_option("#weight","700")
+    wait("options.weight===700")
+    assert read("letters.length") != regular
     click("#sizing summary")
     page.select_option("#shape", "1")
     wait("Math.abs(asp-1)<.02")
@@ -97,10 +126,18 @@ def check(browser, mobile):
     wait("!visit.hidden")
     assert 'href="https://target.test/demo?x=1&amp;y=2"' in page.input_value("#snippet")
 
-    def open_link(selector):
-        locator = sample.locator(selector)
-        with context.expect_page() as popup:
-            locator.tap() if mobile else locator.click()
+    canvas = sample.locator("canvas")
+
+    def open_link(keyboard=False):
+        with context.expect_page(timeout=8000) as popup:
+            if keyboard:
+                sample.locator('#visit').press('Enter')
+            elif mobile:
+                rect = canvas.bounding_box()
+                for _ in range(2):
+                    page.touchscreen.tap(rect['x']+rect['width']/2, rect['y']+rect['height']/2)
+            else:
+                canvas.dblclick()
         target = popup.value
         target.wait_for_url(DESTINATION)
         assert target.evaluate('window.opener===null')
@@ -110,29 +147,36 @@ def check(browser, mobile):
         page.wait_for_function("document.hasFocus() && !document.hidden")
         wait("shown && !document.hidden")
 
-    open_link("#visit")
-    open_link("canvas")
-    # A double tap must not also open a link.
-    canvas = sample.locator("canvas")
-    if mobile:
-        rect = canvas.bounding_box()
-        for _ in range(2):
-            page.touchscreen.tap(rect['x']+rect['width']/2, rect['y']+rect['height']/2)
-    else:
-        canvas.dblclick()
-    wait("letters.some(p=>p.time>clock+.25)")
-    page.wait_for_timeout(430)
-    assert len(context.pages) == 1
+    assert page.inner_text('#triggerLabel') == 'Single tap'
+    canvas.tap() if mobile else canvas.click()
+    wait("letters.some(p=>Math.hypot(p.x-p.a,p.y-p.h)>.01)")
+    page.wait_for_timeout(450)
+    assert len(context.pages) == 1 and not read('!!burst')
+    open_link()
+    open_link(keyboard=True)
+    if not mobile:
+        r = canvas.bounding_box()
+        x,y = r['x']+r['width']/2, r['y']+r['height']/2
+        page.mouse.move(x,y)
+        page.mouse.down()
+        page.mouse.move(x+48,y,steps=3)
+        page.mouse.up()
+        page.mouse.click(x+48,y)
+        page.wait_for_timeout(430)
+        assert len(context.pages)==1
     page.select_option("#trigger", "tap")
     wait("singleTap")
     canvas.tap() if mobile else canvas.click()
     wait("letters.some(p=>p.time>clock+.25)")
     page.wait_for_timeout(420)
     assert len(context.pages) == 1
-    open_link("#visit")
+    open_link()
     page.uncheck("#interactive")
-    wait("visit.classList.contains('cover')")
-    open_link("#visit")
+    wait("!options.interactive && !!options.href")
+    canvas.tap() if mobile else canvas.click()
+    page.wait_for_timeout(430)
+    assert len(context.pages)==1
+    open_link()
     click("#resetAll")
     wait("options.quality==='auto' && !options.href && !options.font && options.interactive")
     click("#close")

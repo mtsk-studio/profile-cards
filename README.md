@@ -60,17 +60,19 @@ Use a browser with WebGL 2 for the full collection. Illustrated has a software f
 
 Try **Copy embed → Interaction and motion → Wide push**. Move through the gap between the T and S in MTSK. Increase **Radius** to reach more of each letter or **Push strength** to move the same particles farther. **Scatter strength** controls the tap burst separately. Preview the result, then choose **Copy code**.
 
-Choose **Assemble** or **Fade in** above the preview and press **Replay intro** to repeat it. From **None**, **Play intro** selects Assemble. Choose **None** again if you want the embed to start with the finished artwork.
+Choose **Assemble** to gather the droplets or **Fade in** to reveal the metal gradually over 1.9 seconds at normal speed. Press **Replay intro** to watch again. From **None**, **Play intro** selects Assemble. Choose **None** again to start with the finished artwork.
 
-Under **Typography**, start typing a font name. Prefix matches appear first. Select a result with a tap or use the arrow keys and Enter. You can also enter a custom installed family. Mercury never downloads fonts.
+Under **Typography**, start typing a font name. Prefix matches appear first. Select a result with a tap or use the arrow keys and Enter. You can also enter a custom installed family. Mercury never downloads fonts. **Font weight** controls stroke thickness. Try 400 for regular or 700 for bold.
+
+To make the card a link, enter a full address under **Link**. A double-click or double-tap opens the destination in a new tab. Choose **Ripple** or **Scatter** for the single tap. You can still hover and drag without leaving the page.
 
 ### Add Mercury to a website
 
 Load the script once per page. Add a `<mercury-card>` wherever you want a design.
 
 ```html
-<script defer src="https://cdn.jsdelivr.net/gh/mtsk-studio/profile-cards@80083868c0bf6c52d64b3a9600b6d987d609f2f1/mercury.js"
-  integrity="sha384-v6/rSijYvmGGEC6/mIQuMzICsVRm/5u9JvNhzTgjMN5jVwu4c7tMQToGIzgCStsY"
+<script defer src="https://cdn.jsdelivr.net/gh/mtsk-studio/profile-cards@4be17cf5808634d5694e7cc46a4d141884ba02da/mercury.js"
+  integrity="sha384-M+ML/eP6nFzSUS7qPKEqOIfLjHPEhBbq8x+WaxH4Xw0o7itXtVLMhyMAi3CESN1Z"
   crossorigin="anonymous"></script>
 <mercury-card text="MTSK" finish="gold" mode="text"
   radius="90" strength="4" box="viewport" trigger="double"></mercury-card>
@@ -78,7 +80,7 @@ Load the script once per page. Add a `<mercury-card>` wherever you want a design
 
 Set `finish` to `silver`, `gold` or `copper`. Use `mode="card"` to add the background, droplets and metal switch. By default the card follows the available width and uses a 3.5 : 1 banner. In **Copy embed → Size and layout**, try a square, portrait or custom container before copying the code.
 
-This snippet loads [a fixed version of mercury.js](https://github.com/mtsk-studio/profile-cards/blob/80083868c0bf6c52d64b3a9600b6d987d609f2f1/mercury.js) through jsDelivr. The browser checks the file against the integrity hash. The embed makes no requests to GitHub Pages.
+This snippet loads [a fixed version of mercury.js](https://github.com/mtsk-studio/profile-cards/blob/4be17cf5808634d5694e7cc46a4d141884ba02da/mercury.js) through jsDelivr. The browser checks the file against the integrity hash. The embed makes no requests to GitHub Pages.
 
 <details>
 <summary>All 27 Mercury attributes</summary>
@@ -114,12 +116,12 @@ Use these attributes on `<mercury-card>`. Omit any you want Mercury to choose. T
 | `strength` | 0–20, default 1. Controls local displacement. Zero keeps tap scatter available. |
 | `scatter-strength` | 0.1–5, default 1. Controls the burst independently of the cursor. Larger values send more droplets toward the perimeter. |
 | `box` | `yes` (default) keeps motion inside the card. `no` uses the surrounding section. `viewport` uses the entire visible page. Both wider options require the JavaScript component. |
-| `trigger` | `double` (default) or `tap`. Enter scatters when the canvas has focus. |
+| `trigger` | Without a link, `double` (default) or `tap` selects the scatter gesture. With a link, `double` gives a single-tap ripple and `tap` gives a single-tap scatter. Enter scatters when the interactive canvas has focus. |
 | `recovery` | 0.4–12 seconds at normal speed, default 2.26. Sets the return timing. Local spring motion settles gradually. |
 | `speed` | 0.1–4, default 1. Multiplies playback speed, including recovery. |
 | `intro` | `none` (embed default), `assemble` or `fade`. Reduced motion skips automatic intros. Use `card.replay()` for an explicit replay, such as a button press. |
 | `quality` | `auto` (default) keeps a little liquid texture. `high` follows the smooth text or logo outline as it settles. Use `low` to reduce graphics work. |
-| `href` | Full HTTP or HTTPS address. The arrow opens a new tab. With `trigger="double"` a single tap also opens it. With `trigger="tap"` use the arrow to navigate. With `interactive="no"` the entire card is a link. |
+| `href` | Full HTTP or HTTPS address. Double-tap or double-click to open a new tab, even with `interactive="no"`. A single tap never navigates. Keyboard users can focus the link and press Enter. |
 
 </details>
 
@@ -138,7 +140,7 @@ In **Copy embed**, choose **Simple HTML** or **Self-hosted JavaScript**, then se
 - `box="yes"` keeps the metal inside the card. This is the default.
 - `box="no"` lets droplets travel across the visible area of the nearest ancestor marked `data-mercury-scope`. Without a marker, Mercury uses the closest header, section, article or dialog, then the viewport. Choose an area larger than the card.
 - `box="viewport"` lets particles move across the visible page even inside a small header. It applies to hover, drag and bursts. Links underneath remain clickable.
-- `trigger="double"` scatters on a double-tap or double-click. With `box="no"`, a single tap or click pushes the nearby metal outward in a wider ripple.
+- Without a destination, `trigger="double"` scatters on a double-tap or double-click. With `box="no"`, a single tap or click pushes the nearby metal outward in a wider ripple.
 - `trigger="tap"` scatters on a single tap or click. Both trigger options work in all four embed formats. Press Enter while the canvas has focus to scatter from the keyboard.
 
 Input starts inside the card. Use `mode="text"` for a transparent background. A plain iframe can only paint inside its own bounds.
