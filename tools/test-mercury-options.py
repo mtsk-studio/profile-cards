@@ -53,6 +53,21 @@ def check(browser, fallback):
       !options.droplets && !options.switch && amount===letters.length &&
       options.font==='Georgia' && options.weight===400 && options.spacing===12""")
     assert read("visit.href==='https://example.test/path?a=1&b=2' && !visit.hidden")
+    # A srcdoc URL reports a null URL origin. The same-origin gallery still
+    # needs to be able to request exports from its own active frame.
+    for mime in ('image/png', 'image/jpeg'):
+        assert card.evaluate("""(el, type) => new Promise(resolve => {
+          const win=el.querySelector('iframe').contentWindow
+          const timer=setTimeout(()=>resolve(false),8000)
+          function receive(e) {
+            if(e.source!==win || e.origin!==location.origin || e.data?.id!==7)return
+            removeEventListener('message',receive)
+            clearTimeout(timer)
+            resolve(e.data.blob?.type===type && e.data.blob.size>1000)
+          }
+          addEventListener('message',receive)
+          win.postMessage({channel:'dimensional',action:'capture',type,id:7},location.origin)
+        })""", mime)
     with page.context.expect_page() as opened:
         f.locator('#visit').click()
     popup = opened.value
