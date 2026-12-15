@@ -14,11 +14,15 @@
 
   const placement = ['layout','align','valign','padding'];
 
+  const settings = ['color','font','weight','spacing','interactive','radius','strength',
+    'scatter-strength','recovery','speed','droplets','switch','background','reflection','intro','href','quality'];
+
   // A frame cannot paint outside its own viewport. Only the component can
   // lend the scene a temporary, non-interactive surface in the host page.
-  function scatterSurface(card, frame, {letters, aspect, metal}) {
-    const scope = card.closest('[data-mercury-scope]') || card.closest('header,section,article,dialog');
-    const root = card.closest('dialog[open]') || document.body;
+  function scatterSurface(card, frame, {letters, aspect, metal, color, reach, spill, quality}) {
+    const scope = card.box === 'viewport' ? null : card.closest('[data-mercury-scope]') || card.closest('header,section,article,dialog');
+    const fullscreen = document.fullscreenElement;
+    const root = card.closest('dialog[open]') || (fullscreen?.contains(card) ? fullscreen : document.body);
     const bounds = () => {
       const r = scope?.getBoundingClientRect();
       const left = Math.max(0, r?.left ?? 0), top = Math.max(0, r?.top ?? 0);
@@ -26,14 +30,14 @@
         h:Math.min(innerHeight, r?.bottom ?? innerHeight)-top};
     };
     const {w,h} = bounds();
-    if (!letters.length || w<1 || h<1) return;
+    if (!letters.length || w<1 || h<1 || !root) return;
     const layer = document.createElement('canvas');
     layer.setAttribute('aria-hidden','true');
     layer.dataset.mercuryScatter = '';
     layer.style.cssText = 'position:fixed;display:block;inset:auto;left:0;top:0;max-width:none;max-height:none;pointer-events:none;z-index:2147483646;background:transparent;margin:0;border:0;padding:0';
     const ctx = layer.getContext('2d');
     if (!ctx) return;
-    const scale = Math.min(devicePixelRatio || 1,2,Math.sqrt(2200000/(w*h)));
+    const scale = Math.min(devicePixelRatio || 1,2,Math.sqrt((quality==='low'?900000:2200000)/(w*h)));
     layer.width = Math.max(1,Math.round(w*scale));
     layer.height = Math.max(1,Math.round(h*scale));
     layer.style.width = w+'px';
@@ -43,7 +47,8 @@
     const bead = document.createElement('canvas');
     bead.width = bead.height = 40;
     const g = bead.getContext('2d');
-    const [light,mid,dark] = [
+    if (!g) return;
+    const [light,mid,dark] = color ? ['#fff',color,'#12131a'] : [
       ['#f7fbff','#a5b4c8','#252934'], ['#fff7b7','#efa838','#673205'],
       ['#ffebdc','#e58d6c','#62281c']
     ][metal];
@@ -52,9 +57,41 @@
     g.fillStyle=shine; g.strokeStyle=light; g.lineWidth=1.6;
     g.beginPath(); g.arc(20,20,18,0,Math.PI*2); g.fill(); g.stroke();
     g.fillStyle='white'; g.beginPath(); g.arc(13,11,4,0,Math.PI*2); g.fill();
-    const count = Math.min(letters.length,Math.round(Math.min(1150,320+w*.54)));
+    // Outside the frame draw the same displaced particles at their physical
+    // coordinates. Restrict painting to the spill, never intercept input.
+    if (spill) {
+      root.append(layer);
+      return {
+        close: () => layer.remove(),
+        draw() {
+          const b=bounds(), r=frame.getBoundingClientRect();
+          if (!layer.isConnected || Math.abs(b.w-w)>1 || Math.abs(b.h-h)>1) return false;
+          const left=r.left-b.left, top=r.top-b.top;
+          layer.style.transform='translate('+b.left+'px,'+b.top+'px)';
+          const sx=r.width/(2*aspect), sy=r.height/2;
+          ctx.clearRect(0,0,w,h);
+          ctx.save();
+          ctx.beginPath();
+          ctx.rect(0,0,w,h);
+          ctx.rect(left,top,r.width,r.height);
+          ctx.clip('evenodd');
+          const stride=Math.max(1,Math.ceil(letters.length/(quality==='low'?2000:5500)));
+          for (let i=0;i<letters.length;i+=stride) {
+            const p=letters[i];
+            if (Math.abs(p.x)<aspect-p.r && Math.abs(p.y)<1-p.r) continue;
+            const x=left+r.width/2+p.x*sx, y=top+sy-p.y*sy;
+            if (x<-10||y<-10||x>w+10||y>h+10) continue;
+            const size=Math.min(14,Math.max(1.6,p.r*sy*(1.5+1.9*p.seed)*Math.sqrt(stride)));
+            ctx.drawImage(bead,x-size/2,y-size/2,size,size);
+          }
+          ctx.restore();
+          return true;
+        }
+      };
+    }
+    const count = Math.min(letters.length,Math.round(Math.min(1150,(320+w*.54)*(quality==='low'?.6:1))));
     function target() {
-      const angle = Math.random()*Math.PI*2, radius = Math.sqrt(Math.random());
+      const angle = Math.random()*Math.PI*2, radius = Math.sqrt(Math.random()) ** (1/Math.max(.1,reach));
       return {x:w*(.5+.465*radius*Math.cos(angle)), y:h*(.5+.43*radius*Math.sin(angle)),
         bend:(Math.random()-.5)*Math.min(h*.23,80), delay:Math.random()*.46};
     }
@@ -84,7 +121,7 @@
         const sx=r.width/(2*aspect), sy=r.height/2;
         for (const d of points) {
           const outbound = 1-(1-Math.min(1,t/(.48+d.delay)))**3;
-          const f = outbound*(1-smooth((t-.72-d.delay)/1.04));
+          const f = outbound*(1-smooth((t-.72-d.delay)/1.04))*Math.min(1,reach);
           const ox=r.left-b.left+r.width/2+d.p.x*sx, oy=r.top-b.top+sy-d.p.y*sy;
           const x=d.lastX=ox+(d.x-ox)*f+((d.startX??ox)-ox)*(1-outbound);
           const y=d.lastY=oy+(d.y-oy)*f+((d.startY??oy)-oy)*(1-outbound)+4*d.bend*f*(1-f);
@@ -96,7 +133,7 @@
     };
   }
   class MercuryCard extends HTMLElement {
-    static observedAttributes = ['text', 'finish', 'mode', 'logo', 'box', 'trigger', ...placement];
+    static observedAttributes = ['text', 'finish', 'mode', 'logo', 'box', 'trigger', ...placement, ...settings];
 
     // The same document is used for the live frame and portable HTML exports.
     static documentFor({text, finish, mode, logo, trigger, ...options} = {}) {
@@ -105,9 +142,9 @@
       const artwork = data ? 'data-logo="' + data + '"' : 'data-text="' + attr(text || 'MTSK') + '"';
       const attrs = artwork + ' data-finish="' + metal + '" data-mode="' + (mode === 'text' ? 'text' : 'card') + '"';
       const gesture = trigger === 'tap' ? ' data-trigger="tap"' : '';
-      const settings = placement.filter(key => options[key] != null)
+      const attrsExtra = [...placement,...settings].filter(key => options[key] != null)
         .map(key => ' data-' + key + '="' + attr(String(options[key])) + '"').join('');
-      return scene.replace('<html lang="en">', () => '<html lang="en" data-embed="1" ' + attrs + gesture + settings + '>');
+      return scene.replace('<html lang="en">', () => '<html lang="en" data-embed="1" ' + attrs + gesture + attrsExtra + '>');
     }
 
     #frame;
@@ -115,6 +152,13 @@
     #pending = false;
     #mode;
     #burst;
+    #spill;
+    #queued = false;
+    #clearLayers() {
+      this.#burst?.close();
+      this.#spill?.close();
+      this.#burst = this.#spill = null;
+    }
     get text() { return this.getAttribute('text') || 'MTSK'; }
     set text(value) { this.setAttribute('text', value); }
     get finish() { return this.getAttribute('finish') || 'silver'; }
@@ -123,10 +167,13 @@
     set mode(value) { this.setAttribute('mode', value); }
     get logo() { return this.getAttribute('logo') || ''; }
     set logo(value) { this.setAttribute('logo', value); }
-    get box() { return this.getAttribute('box') === 'no' ? 'no' : 'yes'; }
+    get box() { return ['no','viewport'].includes(this.getAttribute('box')) ? this.getAttribute('box') : 'yes'; }
     set box(value) { this.setAttribute('box', value); }
     get trigger() { return this.getAttribute('trigger') === 'tap' ? 'tap' : 'double'; }
     set trigger(value) { this.setAttribute('trigger', value); }
+    get options() {
+      return Object.fromEntries(settings.map(key => [key, this.getAttribute(key)]));
+    }
     get placement() {
       return Object.fromEntries(placement.map(key => [key, this.getAttribute(key)]));
     }
@@ -141,17 +188,19 @@
         const canvas = f.contentDocument?.querySelector('canvas');
         if (this.#frame !== f || !canvas || f.contentDocument.URL !== 'about:srcdoc') return;
         canvas.addEventListener('mercury-burst', e => {
-          if (this.box !== 'no') return;
-          this.#burst?.close();
+          if (this.box === 'yes' || this.#frame !== f) return;
+          this.#clearLayers();
           const surface = scatterSurface(this,f,e.detail);
           if (!surface) return;
-          this.#burst = surface;
+          if (e.detail.spill) this.#spill = surface;
+          else this.#burst = surface;
           e.detail.surface = {
             draw: surface.draw,
             replay: surface.replay,
             close: () => {
               surface.close();
               if (this.#burst === surface) this.#burst = null;
+              if (this.#spill === surface) this.#spill = null;
             }
           };
         });
@@ -167,8 +216,7 @@
     connectedMoveCallback() {}
 
     disconnectedCallback() {
-      this.#burst?.close();
-      this.#burst = null;
+      this.#clearLayers();
       this.#frame?.remove();
       this.#frame = null;
       this.#ready = this.#pending = false;
@@ -177,12 +225,22 @@
     attributeChangedCallback(key, before, after) {
       if (!this.#frame || before === after) return;
       if (key === 'box' || key === 'trigger') {
-        if (key === 'box') this.#burst?.close();
+        if (key === 'box') this.#clearLayers();
         this.#gesture();
         return;
       }
       if (key === 'mode' && this.mode !== this.#mode) this.#mount();
-      else this.#sync();
+      else if (!this.#queued) {
+        this.#queued = true;
+        queueMicrotask(() => {
+          this.#queued = false;
+          if (this.#frame) this.#sync();
+        });
+      }
+    }
+
+    replay() {
+      this.#frame?.contentDocument?.querySelector('canvas')?.dispatchEvent(new Event('mercury-replay'));
     }
 
     #gesture() {
@@ -192,12 +250,11 @@
     }
 
     #mount() {
-      this.#burst?.close();
-      this.#burst = null;
+      this.#clearLayers();
       this.#ready = this.#pending = false;
       this.#mode = this.mode;
       this.#frame.title = this.logo ? 'Mercury logo' : 'Mercury lettering · ' + this.text;
-      let html = MercuryCard.documentFor({text:this.text, finish:this.finish, mode:this.mode, logo:this.logo, trigger:this.trigger, ...this.placement});
+      let html = MercuryCard.documentFor({text:this.text, finish:this.finish, mode:this.mode, logo:this.logo, trigger:this.trigger, ...this.placement, ...this.options});
       if (nonce) {
         const token = attr(nonce);
         html = html.replace(/<(script|style)>/g, (_, tag) => '<' + tag + ' nonce="' + token + '">');
@@ -214,7 +271,7 @@
       if (f.contentDocument?.URL !== 'about:srcdoc') return;
       f.contentWindow.postMessage({
         channel: 'dimensional', text: this.text, logo: image(this.logo),
-        finish: Math.max(0, finishes.indexOf(this.finish)), placement:this.placement
+        finish: Math.max(0, finishes.indexOf(this.finish)), placement:this.placement, options:this.options
       }, location.origin === 'null' ? '*' : location.origin);
     }
   }
