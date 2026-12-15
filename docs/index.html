@@ -14,9 +14,9 @@
   <meta name="twitter:card" content="summary_large_image">
   <title>Profile Cards · MTSK Studio</title>
   <link rel="icon" href="mark.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="gallery.css?v=mercury-306ebf8">
-  <script id="mercuryScript" defer src="mercury.bundle.js?v=306ebf8"></script>
-  <script defer src="gallery.js?v=mercury-306ebf8"></script>
+  <link rel="stylesheet" href="gallery.css?v=mercury-e82e60b">
+  <script id="mercuryScript" defer src="mercury.bundle.js?v=e82e60b"></script>
+  <script defer src="gallery.js?v=mercury-e82e60b"></script>
 </head>
 <body>
   <svg width="0" height="0" fill="none" aria-hidden="true" style="position:absolute"><defs>
@@ -137,12 +137,19 @@
             <label><input type="radio" name="appearance" value="card" checked> With card</label>
             <label><input type="radio" name="appearance" value="text"> <span id="only">Text only</span></label>
           </fieldset>
-          <div class="delivery">
-            <label for="scatter">Scatter</label>
-            <select id="scatter" aria-describedby="scatterHint">
-              <option value="yes">Inside the card</option>
-              <option value="no">Across the section</option>
-            </select>
+          <div class="gestures">
+            <label>Scatter
+              <select id="scatter" aria-describedby="scatterHint">
+                <option value="yes">Inside the card</option>
+                <option value="no">Across the section</option>
+              </select>
+            </label>
+            <label>Trigger
+              <select id="trigger" aria-describedby="scatterHint">
+                <option value="double" selected>Double tap</option>
+                <option value="tap">Single tap</option>
+              </select>
+            </label>
           </div>
           <p id="scatterHint"></p>
           <details id="sizing">

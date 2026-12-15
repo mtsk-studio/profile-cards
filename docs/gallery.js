@@ -68,8 +68,8 @@ let label = 'MTSK', logo = '', typingTimer, feedbackTimer, lastMessage = '', rev
 const metals = ['silver','gold','copper'];
 const escapeAttr = s => s.replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;').replaceAll('>','&gt;');
 // Commit and digest are a pair. The public snippet never follows main or the gallery URL.
-const mercuryURL = 'https://cdn.jsdelivr.net/gh/mtsk-studio/profile-cards@306ebf80a7707d08c04fb305e32715c8ef653f88/mercury.js';
-const mercuryIntegrity = 'sha384-Zl0TrI913t76S1hriU7xbE+x46XqHxPHwp4W4EoN1PgpwqO3bi4x4z8eLRBIuGY7';
+const mercuryURL = 'https://cdn.jsdelivr.net/gh/mtsk-studio/profile-cards@e82e60ba3d6d520f0cf92010e5e46b774715adf2/mercury.js';
+const mercuryIntegrity = 'sha384-0dzPZi647luh8a+wWZGVvkaUSlH7hADPFsN401cJtzoTu87P+yhHkTZPlU3nCcbc';
 const shape = $('#shape'), sample = $('#sample');
 const widthLimit = $('#maxWidth'), position = $('#position');
 function maxWidth() {
@@ -78,7 +78,7 @@ function maxWidth() {
 widthLimit.oninput = () => updateEmbed(true);
 widthLimit.onchange = () => { widthLimit.value = maxWidth() || ''; };
 function layoutOptions() {
-  const settings = {};
+  const settings = {trigger:$('#trigger').value};
   if (!$('#scatter').disabled) settings.box = $('#scatter').value;
   if (!logo && $('#layout').value !== 'auto') settings.layout = $('#layout').value;
   if ($('#align').value !== 'Center') settings.align = $('#align').value.toLowerCase();
@@ -100,7 +100,7 @@ function previewEmbed() {
     : 'Set a max width to position the card inside a wider section. Padding uses the shorter side.';
   const card = sample.firstElementChild || document.createElement('mercury-card');
   const options = embedOptions();
-  for (const key of ['text','finish','logo','mode','layout','align','valign','padding','box']) {
+  for (const key of ['text','finish','logo','mode','layout','align','valign','padding','box','trigger']) {
     if (options[key]) card.setAttribute(key, options[key]);
     else card.removeAttribute(key);
   }
@@ -173,11 +173,12 @@ function updateEmbed(onlyLayout = false) {
     scatter.value = 'yes';
   } else if (!contained && scatter.disabled) scatter.value = scatter.dataset.previous || 'yes';
   scatter.disabled = contained;
-  $('#scatterHint').textContent = contained
-    ? 'An iframe keeps the scatter inside the card. Choose Simple HTML or Self-hosted JavaScript to spread it across a section.'
-    : scatter.value === 'no'
-      ? 'Double-tap the preview to scatter. On your site, use data-mercury-scope on a surrounding element to choose the area.'
-      : 'Double-click or double-tap the preview to scatter the metal.';
+  const single = $('#trigger').value === 'tap';
+  const gesture = single ? 'Click or tap once' : 'Double-click or double-tap';
+  const tip = contained ? ' An iframe keeps the scatter inside the card. Choose a JavaScript embed for a wider area.'
+    : scatter.value === 'no' ? (single ? '' : ' A single tap makes a local ripple.') +
+      ' Use data-mercury-scope to choose the area on your site.' : '';
+  $('#scatterHint').textContent = gesture + ' to scatter the metal.' + tip;
   previewEmbed();
   const {mode,finish:metal} = embedOptions();
   const fill = shape.value === 'fill';

@@ -58,38 +58,39 @@ Use a browser with WebGL 2 for the full collection. Illustrated has a software f
 
 [Open the editor](https://mtsk-studio.github.io/profile-cards/#demo3), enter up to 24 characters or paste a logo, then choose a metal and select **Copy embed**. Choose **With card** for the full scene. For a transparent background, select **Text only** or **Logo only**.
 
-Hover or drag through the metal to move it. Double-click or double-tap to scatter it and watch it reform. The component includes the pointer controls and uses no third-party runtime libraries.
+Hover or drag through the metal to move it. Under **Copy embed → Trigger**, choose **Single tap** or **Double tap** (the default). Try the gesture in the preview before copying the code. The component includes the pointer controls and uses no third-party runtime libraries.
 
 ### Add Mercury to a website
 
 Load the script once per page. Add a `<mercury-card>` wherever you want a design.
 
 ```html
-<script defer src="https://cdn.jsdelivr.net/gh/mtsk-studio/profile-cards@306ebf80a7707d08c04fb305e32715c8ef653f88/mercury.js"
-  integrity="sha384-Zl0TrI913t76S1hriU7xbE+x46XqHxPHwp4W4EoN1PgpwqO3bi4x4z8eLRBIuGY7"
+<script defer src="https://cdn.jsdelivr.net/gh/mtsk-studio/profile-cards@e82e60ba3d6d520f0cf92010e5e46b774715adf2/mercury.js"
+  integrity="sha384-0dzPZi647luh8a+wWZGVvkaUSlH7hADPFsN401cJtzoTu87P+yhHkTZPlU3nCcbc"
   crossorigin="anonymous"></script>
 <mercury-card text="NOVA" finish="gold" mode="text" box="yes"></mercury-card>
 ```
 
 Set `finish` to `silver`, `gold` or `copper`. Use `mode="card"` to add the background, droplets and metal switch. By default the card follows the available width and uses a 3.5 : 1 banner. In **Copy embed → Size and layout**, try a square, portrait or custom container before copying the code.
 
-This snippet loads [a fixed version of mercury.js](https://github.com/mtsk-studio/profile-cards/blob/306ebf80a7707d08c04fb305e32715c8ef653f88/mercury.js) through jsDelivr. The browser checks the file against the integrity hash. The embed makes no requests to GitHub Pages.
+This snippet loads [a fixed version of mercury.js](https://github.com/mtsk-studio/profile-cards/blob/e82e60ba3d6d520f0cf92010e5e46b774715adf2/mercury.js) through jsDelivr. The browser checks the file against the integrity hash. The embed makes no requests to GitHub Pages.
 
 <details>
 <summary>Scatter across a header or section</summary>
 
-In **Copy embed**, choose **Simple HTML** or **Self-hosted JavaScript**, then set **Scatter** to **Across the section**. With the script above loaded, this example works like the [interactive 404 heading](https://mtsk-studio.github.io/404/).
+In **Copy embed**, choose **Simple HTML** or **Self-hosted JavaScript**, then set **Scatter** to **Across the section** and **Trigger** to **Double tap**. With the script above loaded, this example works like the [interactive 404 heading](https://mtsk-studio.github.io/404/).
 
 ```html
 <header data-mercury-scope style="padding:48px 0">
   <mercury-card text="404" mode="text" finish="silver"
-    box="no" trigger="tap" style="max-width:420px"></mercury-card>
+    box="no" trigger="double" style="max-width:420px"></mercury-card>
 </header>
 ```
 
 - `box="yes"` keeps the metal inside the card. This is the default.
 - `box="no"` lets droplets travel across the visible area of the nearest ancestor marked `data-mercury-scope`. Without a marker, Mercury uses the closest header, section, article or dialog, then the viewport. Choose an area larger than the card.
-- `trigger="tap"` scatters on a single tap or click. Omit it for double-tap or double-click. Press Enter while the canvas has focus to scatter from the keyboard.
+- `trigger="double"` scatters on a double-tap or double-click. With `box="no"`, a single tap or click pushes the nearby metal outward in a wider ripple.
+- `trigger="tap"` scatters on a single tap or click. Both trigger options work in all four embed formats. Press Enter while the canvas has focus to scatter from the keyboard.
 
 The scatter setting controls travel distance. Use `mode="text"` for a transparent background. Plain iframe embeds keep particles inside their frame.
 
