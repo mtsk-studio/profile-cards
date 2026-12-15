@@ -13,8 +13,90 @@
     /^data:image\/png;base64,[A-Za-z0-9+/]+=*$/.test(value) ? value : '';
 
   const placement = ['layout','align','valign','padding'];
+
+  // A frame cannot paint outside its own viewport. Only the component can
+  // lend the scene a temporary, non-interactive surface in the host page.
+  function scatterSurface(card, frame, {letters, aspect, metal}) {
+    const scope = card.closest('[data-mercury-scope]') || card.closest('header,section,article,dialog');
+    const root = card.closest('dialog[open]') || document.body;
+    const bounds = () => {
+      const r = scope?.getBoundingClientRect();
+      const left = Math.max(0, r?.left ?? 0), top = Math.max(0, r?.top ?? 0);
+      return {left, top, w:Math.min(innerWidth, r?.right ?? innerWidth)-left,
+        h:Math.min(innerHeight, r?.bottom ?? innerHeight)-top};
+    };
+    const {w,h} = bounds();
+    if (!letters.length || w<1 || h<1) return;
+    const layer = document.createElement('canvas');
+    layer.setAttribute('aria-hidden','true');
+    layer.dataset.mercuryScatter = '';
+    layer.style.cssText = 'position:fixed;display:block;inset:auto;left:0;top:0;max-width:none;max-height:none;pointer-events:none;z-index:2147483646;background:transparent;margin:0;border:0;padding:0';
+    const ctx = layer.getContext('2d');
+    if (!ctx) return;
+    const scale = Math.min(devicePixelRatio || 1,2,Math.sqrt(2200000/(w*h)));
+    layer.width = Math.max(1,Math.round(w*scale));
+    layer.height = Math.max(1,Math.round(h*scale));
+    layer.style.width = w+'px';
+    layer.style.height = h+'px';
+    ctx.scale(layer.width/w,layer.height/h);
+    // Bake one polished bead, then sample the actual glyph particles.
+    const bead = document.createElement('canvas');
+    bead.width = bead.height = 40;
+    const g = bead.getContext('2d');
+    const [light,mid,dark] = [
+      ['#f7fbff','#a5b4c8','#252934'], ['#fff7b7','#efa838','#673205'],
+      ['#ffebdc','#e58d6c','#62281c']
+    ][metal];
+    const shine = g.createLinearGradient(0,1,5,39);
+    for (const [stop,color] of [[0,mid],[.22,light],[.45,mid],[.5,dark],[.65,dark],[.85,light],[1,mid]]) shine.addColorStop(stop,color);
+    g.fillStyle=shine; g.strokeStyle=light; g.lineWidth=1.6;
+    g.beginPath(); g.arc(20,20,18,0,Math.PI*2); g.fill(); g.stroke();
+    g.fillStyle='white'; g.beginPath(); g.arc(13,11,4,0,Math.PI*2); g.fill();
+    const count = Math.min(letters.length,Math.round(Math.min(1150,320+w*.54)));
+    function target() {
+      const angle = Math.random()*Math.PI*2, radius = Math.sqrt(Math.random());
+      return {x:w*(.5+.465*radius*Math.cos(angle)), y:h*(.5+.43*radius*Math.sin(angle)),
+        bend:(Math.random()-.5)*Math.min(h*.23,80), delay:Math.random()*.46};
+    }
+    const points = Array.from({length:count},(_,i)=>({
+      p:letters[Math.floor((i+Math.random())*letters.length/count)],
+      ...target(), size:2+Math.random()*3+Math.random()**9*9
+    }));
+    root.append(layer);
+    const smooth = x => x<=0 ? 0 : x>=1 ? 1 : x*x*(3-2*x);
+    let opacity = 0, from = 0;
+    return {
+      close: () => layer.remove(),
+      // Redirect a moving cloud on a second tap without flashing the title.
+      replay() {
+        if (!layer.isConnected) return false;
+        from = opacity;
+        for (const d of points) Object.assign(d,target(),{startX:d.lastX,startY:d.lastY});
+        return true;
+      },
+      draw(t) {
+        const b = bounds(), r = frame.getBoundingClientRect();
+        if (!layer.isConnected || t>=2.26 || Math.abs(b.w-w)>1 || Math.abs(b.h-h)>1) return 1;
+        layer.style.transform = 'translate('+b.left+'px,'+b.top+'px)';
+        ctx.clearRect(0,0,w,h);
+        opacity = (from+(1-from)*smooth(t/.14))*(1-smooth((t-1.97)/.28));
+        ctx.globalAlpha=opacity;
+        const sx=r.width/(2*aspect), sy=r.height/2;
+        for (const d of points) {
+          const outbound = 1-(1-Math.min(1,t/(.48+d.delay)))**3;
+          const f = outbound*(1-smooth((t-.72-d.delay)/1.04));
+          const ox=r.left-b.left+r.width/2+d.p.x*sx, oy=r.top-b.top+sy-d.p.y*sy;
+          const x=d.lastX=ox+(d.x-ox)*f+((d.startX??ox)-ox)*(1-outbound);
+          const y=d.lastY=oy+(d.y-oy)*f+((d.startY??oy)-oy)*(1-outbound)+4*d.bend*f*(1-f);
+          const size=d.size*(.78+.22*Math.cos(d.p.phase+t*7));
+          ctx.drawImage(bead,x-size/2,y-size/2,size,size);
+        }
+        return 1-opacity;
+      }
+    };
+  }
   class MercuryCard extends HTMLElement {
-    static observedAttributes = ['text', 'finish', 'mode', 'logo', ...placement];
+    static observedAttributes = ['text', 'finish', 'mode', 'logo', 'box', 'trigger', ...placement];
 
     // The same document is used for the live frame and portable HTML exports.
     static documentFor({text, finish, mode, logo, ...options} = {}) {
@@ -31,6 +113,7 @@
     #ready = false;
     #pending = false;
     #mode;
+    #burst;
     get text() { return this.getAttribute('text') || 'MTSK'; }
     set text(value) { this.setAttribute('text', value); }
     get finish() { return this.getAttribute('finish') || 'silver'; }
@@ -39,6 +122,8 @@
     set mode(value) { this.setAttribute('mode', value); }
     get logo() { return this.getAttribute('logo') || ''; }
     set logo(value) { this.setAttribute('logo', value); }
+    get box() { return this.getAttribute('box') === 'no' ? 'no' : 'yes'; }
+    set box(value) { this.setAttribute('box', value); }
     get placement() {
       return Object.fromEntries(placement.map(key => [key, this.getAttribute(key)]));
     }
@@ -50,9 +135,27 @@
       f.style.cssText = 'display:block;width:100%;height:100%;aspect-ratio:var(--mercury-ratio,3.5);border:0;background:transparent;color-scheme:normal;pointer-events:auto';
       f.loading = 'lazy';
       f.addEventListener('load', () => {
-        if (this.#frame !== f || !f.contentDocument?.querySelector('canvas')) return;
+        const canvas = f.contentDocument?.querySelector('canvas');
+        if (this.#frame !== f || !canvas || f.contentDocument.URL !== 'about:srcdoc') return;
+        canvas.addEventListener('mercury-burst', e => {
+          if (this.box !== 'no') return;
+          this.#burst?.close();
+          const surface = scatterSurface(this,f,e.detail);
+          if (!surface) return;
+          this.#burst = surface;
+          e.detail.surface = {
+            draw: surface.draw,
+            replay: surface.replay,
+            close: () => {
+              surface.close();
+              if (this.#burst === surface) this.#burst = null;
+            }
+          };
+        });
+        canvas.dataset.tap = this.getAttribute('trigger') === 'tap' ? '1' : '0';
         this.#ready = true;
         if (this.#pending) this.#sync();
+        this.dispatchEvent(new Event('mercury-ready'));
       });
       this.#mount();
       this.append(f);
@@ -61,6 +164,8 @@
     connectedMoveCallback() {}
 
     disconnectedCallback() {
+      this.#burst?.close();
+      this.#burst = null;
       this.#frame?.remove();
       this.#frame = null;
       this.#ready = this.#pending = false;
@@ -68,11 +173,19 @@
 
     attributeChangedCallback(key, before, after) {
       if (!this.#frame || before === after) return;
+      if (key === 'box') { this.#burst?.close(); return; }
+      if (key === 'trigger') {
+        const canvas=this.#frame.contentDocument?.querySelector('canvas');
+        if (canvas) canvas.dataset.tap = after === 'tap' ? '1' : '0';
+        return;
+      }
       if (key === 'mode' && this.mode !== this.#mode) this.#mount();
       else this.#sync();
     }
 
     #mount() {
+      this.#burst?.close();
+      this.#burst = null;
       this.#ready = this.#pending = false;
       this.#mode = this.mode;
       this.#frame.title = this.logo ? 'Mercury logo' : 'Mercury lettering · ' + this.text;

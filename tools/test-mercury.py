@@ -94,8 +94,42 @@ def check(browser, fallback):
     first.wait_for_function("name.length===24 && +cv.dataset.lines>3")
     assert first.evaluate("letters.length>300 && letters.every(p=>Math.abs(p.a)<asp && Math.abs(p.h)<1)")
     assert second.evaluate("name==='A & B' && finish===1 && !place.x && !place.y")
+    # The isolated frame keeps its normal bounds. The host only draws a
+    # temporary, pointer-transparent cloud over the designated section.
+    card.evaluate("""el=>{
+        el.parentElement.setAttribute('data-mercury-scope','')
+        el.box='no'
+        el.setAttribute('trigger','tap')
+        el.text='404'
+        el.style.height='140px'
+    }""")
+    first.wait_for_function("name==='404' && innerHeight===140 && !dirty && typesetAspect>2")
+    canvas.tap()
+    layer = page.locator('canvas[data-mercury-scatter]')
+    first.wait_for_function("burst && clock-burstStart>.35")
+    assert layer.count()==1
+    assert layer.evaluate("""c=>{
+        const ctx=c.getContext('2d'), w=c.width, h=c.height
+        const pixels=ctx.getImageData(Math.floor(.55*w),0,Math.floor(.45*w),h).data
+        return getComputedStyle(c).pointerEvents==='none' && pixels.some((v,i)=>i%4===3 && v>40)
+    }""")
+    canvas.tap()
+    first.wait_for_function("burst && clock-burstStart<.35")
+    assert layer.count()==1
+    layer.wait_for(state='detached',timeout=12000)
+    assert first.evaluate("!burst && letterScale===1 && !gl?.getError()")
+    card.evaluate("el=>el.box='yes'")
+    canvas.tap()
+    first.wait_for_function("letters.some(p=>p.time>clock+.2)")
+    assert layer.count()==0
+    card.evaluate("el=>el.box='no'")
+    canvas.tap()
+    layer.wait_for()
+    renderer = canvas.get_attribute("data-renderer")
+    card.evaluate("el=>el.remove()")
+    assert layer.count()==0
     assert not failed, failed
-    print("Mercury passed:", canvas.get_attribute("data-renderer"))
+    print("Mercury passed:", renderer)
     page.close()
 
 
