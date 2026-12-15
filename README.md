@@ -10,7 +10,7 @@
 
 **25 animated cards for profiles, portfolios and websites.** Each card is a single HTML file you can open offline or embed on your site. No build step or camera access is required.
 
-**[Browse the gallery](https://mtsk-studio.github.io/profile-cards/)** · [Use a card](#use-a-card) · [Embed Mercury](#customize-mercury-typography) · [Card catalog](#card-catalog) · [Create with AI](#create-with-ai) · [Technical guide](TECHNIQUES.md)
+**[Browse the gallery](https://mtsk-studio.github.io/profile-cards/)** · [Use a card](#use-a-card) · [Embed Mercury](#customize-mercury-typography) · [Mercury settings](#mercury-settings-and-examples) · [Card catalog](#card-catalog) · [Create with AI](#create-with-ai) · [Technical guide](TECHNIQUES.md)
 
 [![Gyro Bloom](docs/covers/gyro-bloom.webp)](https://mtsk-studio.github.io/profile-cards/#demo1/gyro-bloom) | [![Meridian Drift](docs/covers/meridian-drift.webp)](https://mtsk-studio.github.io/profile-cards/#demo2/meridian-drift) | [![Mercury Typography](docs/covers/01-mercury-typography.webp)](https://mtsk-studio.github.io/profile-cards/#demo3) | [![Kyoto After Rain](docs/covers/01-kyoto-after-rain.webp)](https://mtsk-studio.github.io/profile-cards/#demo4) | [![Event Horizon](docs/covers/01-event-horizon.webp)](https://mtsk-studio.github.io/profile-cards/#demo5)
 :---: | :---: | :---: | :---: | :---:
@@ -56,152 +56,197 @@ Use a browser with WebGL 2 for the full collection. Illustrated has a software f
 
 ## Customize Mercury Typography
 
-[Open the editor](https://mtsk-studio.github.io/profile-cards/#demo3), enter up to 24 characters or paste a logo, then choose a metal and select **Copy embed**. Choose **With card** for the full scene. For a transparent background, select **Text only** or **Logo only**.
+[Open Mercury Typography](https://mtsk-studio.github.io/profile-cards/#demo3) to turn text, emoji or a logo into liquid metal. Hover or drag to move the metal. Double-click or double-tap to scatter it. The editor and the `<mercury-card>` Web Component work with **Demo 3, card 01**.
 
-Try **Copy embed → Interaction and motion → Wide push**. Move through the gap between the T and S in MTSK. Increase **Radius** to reach more of each letter or **Push strength** to move the same particles farther. **Scatter strength** controls the tap burst separately. Preview the result, then choose **Copy code**.
-
-Choose **Assemble** to gather the droplets or **Fade in** to reveal the metal gradually over 1.9 seconds at normal speed. Press **Replay intro** to watch again. From **None**, **Play intro** selects Assemble. Choose **None** again to start with the finished artwork.
-
-Under **Typography**, start typing a font name. Prefix matches appear first. Select a result with a tap or use the arrow keys and Enter. You can also enter a custom installed family. Mercury never downloads fonts. **Font weight** controls stroke thickness. Try 400 for regular or 700 for bold.
-
-To make the card a link, enter a full address under **Link**. A double-click or double-tap opens the destination in a new tab. Choose **Ripple** or **Scatter** for the single tap. You can still hover and drag without leaving the page.
+1. **Choose the artwork.** Enter up to 24 characters in **Card text**, paste an image or select **Use logo**. Pick Silver, Gold or Rose copper.
+2. Select **Copy embed**. Choose **With card** for the full scene. For a transparent background, choose **Text only** or **Logo only**. Test the result in the live preview.
+3. **Choose a format** and select **Copy code**. For a self-hosted format, download the matching file from the same panel.
 
 ### Add Mercury to a website
 
-Load the script once per page. Add a `<mercury-card>` wherever you want a design.
+Paste this HTML into a page that allows scripts and frames. Change `text` to your own name. Load the script once per page, even if you add several cards.
 
 ```html
 <script defer src="https://cdn.jsdelivr.net/gh/mtsk-studio/profile-cards@4be17cf5808634d5694e7cc46a4d141884ba02da/mercury.js"
   integrity="sha384-M+ML/eP6nFzSUS7qPKEqOIfLjHPEhBbq8x+WaxH4Xw0o7itXtVLMhyMAi3CESN1Z"
   crossorigin="anonymous"></script>
-<mercury-card text="MTSK" finish="gold" mode="text"
-  radius="90" strength="4" box="viewport" trigger="double"></mercury-card>
+
+<mercury-card text="MTSK Studio" finish="silver" mode="text"
+  quality="high" box="yes" trigger="double"
+  style="display:block;width:100%;max-width:420px"></mercury-card>
 ```
 
-Set `finish` to `silver`, `gold` or `copper`. Use `mode="card"` to add the background, droplets and metal switch. By default the card follows the available width and uses a 3.5 : 1 banner. In **Copy embed → Size and layout**, try a square, portrait or custom container before copying the code.
+This example gives you smooth silver lettering with a transparent background. The metal stays inside the element. Change `mode` to `card` for the studio background, side droplets and finish switch.
 
-This snippet loads [a fixed version of mercury.js](https://github.com/mtsk-studio/profile-cards/blob/4be17cf5808634d5694e7cc46a4d141884ba02da/mercury.js) through jsDelivr. The browser checks the file against the integrity hash. The embed makes no requests to GitHub Pages.
+### Choose a delivery method
 
-<details>
-<summary>All 27 Mercury attributes</summary>
+| Copy embed format | What to publish | Scatter area |
+| --- | --- | --- |
+| **Simple HTML** | Paste the script and component. jsDelivr serves the pinned file. | Card, section or viewport |
+| **Self-hosted JavaScript** | Download `mercury.js` and serve it next to your page. | Card, section or viewport |
+| **Self-contained iframe** | Paste the entire snippet. It includes the artwork and code. Your site must allow `srcdoc` and scripts. | Card only |
+| **Self-hosted iframe** | Download `mercury-typography.html` and point the iframe’s `src` to it. | Card only |
 
-Use these attributes on `<mercury-card>`. Omit any you want Mercury to choose. To change a value on a live card, use `card.setAttribute('radius', '90')`. Use `card.removeAttribute('radius')` to restore automatic sizing.
+Mercury uses built-in browser APIs and requires no third-party libraries. The CDN example loads [a fixed version of mercury.js](https://github.com/mtsk-studio/profile-cards/blob/4be17cf5808634d5694e7cc46a4d141884ba02da/mercury.js) independently of GitHub Pages. To upgrade, copy a fresh snippet, replacing the script URL and integrity hash together. For self-hosted embeds, replace the downloaded file. See [hosting and build notes](TECHNIQUES.md#mercury-distribution).
 
-| Artwork and finish | Values and behavior |
-| --- | --- |
-| `text` | Up to 24 grapheme clusters, including emoji. Defaults to `MTSK`. |
-| `logo` | PNG data URL generated by the editor. Takes precedence over text. Remove it to show text again. |
-| `mode` | `card` (default) shows the full scene. `text` leaves just the lettering or logo on transparency. |
-| `finish` | `silver` (default), `gold` or `copper`. |
-| `color` | Six-digit hex such as `#8a60ed`. Overrides the metal finish and hides the switch. |
-| `background` | Six-digit hex such as `#101827`. Omit for studio lighting. Applies to card mode. |
-| `reflection` | `low`, `normal` (default) or `high` for softer or stronger highlights. |
-| `droplets` | `yes` (default) or `no` for decorative side droplets in card mode. |
-| `switch` | `yes` (default) or `no` for the corner metal selector on interactive cards. |
+### Mercury settings and examples
 
-| Type and layout | Values and behavior |
-| --- | --- |
-| `font` | One installed family, e.g. `Georgia` or `monospace`. The browser supplies fallback glyphs. |
-| `weight` | 100–1000. Available weights depend on the font. |
-| `spacing` | −20 to 100 in the 210 px source lettering before fitting. Right-to-left text keeps its natural spacing. |
-| `layout` | `auto` (default), `horizontal` or `vertical`. Logos retain their proportions. |
-| `align` | `left`, `center` (default) or `right` inside the card. |
-| `valign` | `top`, `middle` (default) or `bottom`. |
-| `padding` | 0–40 as a percentage of the shorter side. The renderer keeps a small safety margin. |
-
-| Motion and input | Values and behavior |
-| --- | --- |
-| `interactive` | `yes` (default) or `no`. Disabling interaction leaves the intro and ambient motion available. |
-| `radius` | 1–2000 CSS pixels around a pointer or touch. Omit for a radius that scales with the card. |
-| `strength` | 0–20, default 1. Controls local displacement. Zero keeps tap scatter available. |
-| `scatter-strength` | 0.1–5, default 1. Controls the burst independently of the cursor. Larger values send more droplets toward the perimeter. |
-| `box` | `yes` (default) keeps motion inside the card. `no` uses the surrounding section. `viewport` uses the entire visible page. Both wider options require the JavaScript component. |
-| `trigger` | Without a link, `double` (default) or `tap` selects the scatter gesture. With a link, `double` gives a single-tap ripple and `tap` gives a single-tap scatter. Enter scatters when the interactive canvas has focus. |
-| `recovery` | 0.4–12 seconds at normal speed, default 2.26. Sets the return timing. Local spring motion settles gradually. |
-| `speed` | 0.1–4, default 1. Multiplies playback speed, including recovery. |
-| `intro` | `none` (embed default), `assemble` or `fade`. Reduced motion skips automatic intros. Use `card.replay()` for an explicit replay, such as a button press. |
-| `quality` | `auto` (default) keeps a little liquid texture. `high` follows the smooth text or logo outline as it settles. Use `low` to reduce graphics work. |
-| `href` | Full HTTP or HTTPS address. Double-tap or double-click to open a new tab, even with `interactive="no"`. A single tap never navigates. Keyboard users can focus the link and press Enter. |
-
-</details>
+Load the [Mercury script](#add-mercury-to-a-website) once before trying the examples. The self-hosted example includes its own script tag.
 
 <details>
-<summary>Scatter across a header, section or the full viewport</summary>
+<summary><strong>Live examples</strong> · MTSK Studio and the 404 heading</summary>
 
-In **Copy embed**, choose **Simple HTML** or **Self-hosted JavaScript**, then set **Scatter** to **Across the section** and **Trigger** to **Double tap**. With the script above loaded, this example works like the [interactive 404 heading](https://mtsk-studio.github.io/404/).
+**[Gallery header](https://mtsk-studio.github.io/profile-cards/)** · The live MTSK Studio mark combines the icon and lettering into one image so they scatter together. To recreate it with your own branding, upload a transparent PNG containing both, choose **Logo only**, then select **High · Smooth edges** and **Inside the card**. The gallery adds its own single-click Home shortcut in [gallery.js](docs/gallery.js).
+
+**[404 heading](https://mtsk-studio.github.io/404/)** · The silver digits scatter across the header and stop before the collection. Put `data-mercury-scope` on the element that should contain the effect.
 
 ```html
 <header data-mercury-scope style="padding:48px 0">
-  <mercury-card text="404" mode="text" finish="silver"
-    box="no" trigger="double" style="max-width:420px"></mercury-card>
+  <mercury-card text="404" finish="silver" mode="text" quality="high"
+    layout="horizontal" align="left" padding="3" box="no" trigger="double"
+    style="display:block;width:min(100%,430px);--mercury-ratio:2.6"></mercury-card>
 </header>
+<!-- Place the collection and its divider outside the header. -->
 ```
-
-- `box="yes"` keeps the metal inside the card. This is the default.
-- `box="no"` lets droplets travel across the visible area of the nearest ancestor marked `data-mercury-scope`. Without a marker, Mercury uses the closest header, section, article or dialog, then the viewport. Choose an area larger than the card.
-- `box="viewport"` lets particles move across the visible page even inside a small header. It applies to hover, drag and bursts. Links underneath remain clickable.
-- Without a destination, `trigger="double"` scatters on a double-tap or double-click. With `box="no"`, a single tap or click pushes the nearby metal outward in a wider ripple.
-- `trigger="tap"` scatters on a single tap or click. Both trigger options work in all four embed formats. Press Enter while the canvas has focus to scatter from the keyboard.
-
-Input starts inside the card. Use `mode="text"` for a transparent background. A plain iframe can only paint inside its own bounds.
 
 </details>
 
 <details>
-<summary>Size, position and wrap your lettering</summary>
+<summary><strong>Interaction</strong> · Hover, touch, scatter boundaries and links</summary>
 
-For a small header logo, select **Text only**, set **Max width** to 180 px and choose **Right** under **Card position**. Mercury fits the artwork inside the card and keeps the letters or logo in proportion. With the script above loaded once, these examples work independently.
+Under **Interaction and motion**, try **Wide push** and move between the T and S in MTSK. Increase **Radius** to reach both letters. Increase **Push strength** to move the same droplets farther. **Scatter strength** controls the burst separately. Droplets launch from the tap point with different speeds and return in stages.
+
+| Preset | Radius | Push strength | Scatter strength | Recovery |
+| --- | --- | --- | --- | --- |
+| Default | Automatic | 1 | 1 | 2.26 s |
+| Wide push | 90 px | 4 | 1 | 2.26 s |
+| Big burst | 140 px | 7 | 2 | 3 s |
+
+**Wide push** and **Big burst** enable pointer input and select **Full viewport** when the format supports it. Choose **Scatter** after the preset if you want a smaller area. Clear **Radius** to scale the brush with the card.
+
+- **Inside the card** (`box="yes"`) keeps all motion within the card, including on transparent artwork.
+- **Across the section** (`box="no"`) uses the nearest ancestor marked `data-mercury-scope`. Without a marker, Mercury looks for a surrounding `header`, `section`, `article` or `dialog`, then falls back to the viewport.
+- **Full viewport** (`box="viewport"`) lets droplets spread across the visible page. Input still starts inside the card. The temporary drawing layer lets clicks through to the page underneath.
+
+**Link → Destination URL** accepts a full HTTP or HTTPS address. With a valid link, **Trigger** becomes **Single tap**. Pick **Ripple** or **Scatter**. The first tap always stays on the page. Dragging cancels the tap sequence.
+
+| Destination | `trigger` | Single click or tap | Double-click or double-tap |
+| --- | --- | --- | --- |
+| None | `double` | Local reaction | Scatter |
+| None | `tap` | Scatter | Repeat the burst |
+| Set | `double` | Ripple | Open the link in a new tab |
+| Set | `tap` | Scatter | Open the link in a new tab |
 
 ```html
-<!-- Small logo at the right edge of a header -->
-<mercury-card text="NOVA" mode="text" layout="horizontal"
+<mercury-card text="Portfolio" finish="gold" href="https://example.com/"
+  trigger="double" intro="fade" quality="high"></mercury-card>
+```
+
+With the interactive canvas focused, press **Enter** to scatter, **Space** to pause or resume and **R** to reset. To open a destination with the keyboard, focus the separate link and press **Enter**. With `interactive="no"`, pointer motion and scatter are disabled. A configured link still opens on a double-tap or double-click.
+
+</details>
+
+<details>
+<summary><strong>Appearance</strong> · Fonts, logos, intros, quality and exports</summary>
+
+- **Typography** · Type a font name to see prefix matches first. Select a result by clicking, tapping or using the arrow keys and Enter. **Font weight** sets stroke thickness, such as 400 for regular and 700 for bold. Mercury uses fonts available on the visitor’s device. If a font is missing, the editor warns you and keeps your selection in the code. Emoji details can vary by device.
+- **Logos** · Paste or upload a PNG, JPEG or WebP up to 10 MB. The editor processes it locally, fits it within 960 × 640 pixels and can remove a flat background. Use a transparent PNG for a precise outline. The exported code includes the image. Choose **Use text** to return to lettering.
+- **Metal and background** · Adjust reflection or pick a custom metal color. A custom color hides the finish switch. The background, decorative droplets and switch appear only in **With card** mode.
+- **Intro** · **Assemble** gathers droplets into the artwork. **Fade in** reveals it over 1.9 seconds at normal speed. Choose **Replay intro** to repeat either effect. **Play intro** from **None** selects Assemble. Choose None again to start fully formed. Reduced motion skips automatic intros.
+- **Quality** · **Automatic** keeps a little liquid texture. **High** smooths the settled outline and suits small logos and lettering. **Low power** reduces rendering work.
+
+| Download | Result |
+| --- | --- |
+| **Download card** | Standalone interactive HTML with your artwork and settings. Scatter stays within the document. |
+| **PNG** | Assembled text or logo on transparency, even during a burst. |
+| **JPEG** | Full scene inside the card, including the background and any enabled side droplets. |
+
+</details>
+
+<details>
+<summary><strong>Layout and JavaScript</strong> · Sizing, positioning and live updates</summary>
+
+The component fills the available width with a default width-to-height ratio of 3.5. Under **Size and layout**, set **Max width** to enable **Card position**. This positions the entire card. Use **Text or logo** and **Vertical** to align the artwork inside it.
+
+```html
+<!-- A compact wordmark at the right of a header -->
+<mercury-card text="NOVA" mode="text" layout="horizontal" quality="high"
   style="display:block;width:min(100%,180px);margin-left:auto"></mercury-card>
 
-<!-- Square that scales with its column -->
+<!-- A square that scales with its column -->
 <mercury-card text="NOVA" style="--mercury-ratio:1"></mercury-card>
 
-<!-- Stacked letters inside a portrait panel -->
+<!-- A portrait panel with upright, stacked letters -->
 <div style="width:min(100%,240px);height:480px">
   <mercury-card text="NOVA" layout="vertical" padding="10"
     style="display:block;width:100%;height:100%"></mercury-card>
 </div>
 ```
 
-- **Shape** — Set `--mercury-ratio` to width divided by height, such as `0.5` for a portrait. For **Fill container**, give the parent a height. A plain iframe uses CSS `aspect-ratio` directly.
-- **Lettering** — `layout="auto"` wraps to fit. Use `horizontal` to keep one line or `vertical` to stack upright characters. Short names work best in a single column. Logos always keep their proportions.
-- **Alignment** — Set `align` to `left`, `center` or `right`, and `valign` to `top`, `middle` or `bottom`. The default is centered on both axes.
-- **Padding** — `padding="10"` leaves 10% of the shorter side around the artwork. Omit it for automatic spacing.
+Set `--mercury-ratio` to width divided by height, or use CSS `aspect-ratio` directly on a plain iframe. For **Fill container**, give the parent a definite height. Use **One line** for scripts with connected letters. Logos keep their proportions.
 
-Already using Mercury? Copy a fresh snippet to get these controls. Older pinned scripts and downloaded files keep their original behavior.
-
-</details>
-
-### Choose a delivery method
-
-| Copy embed option | Best fit |
-| --- | --- |
-| **Simple HTML** | Load the pinned script above once and reuse it across cards. |
-| **Self-contained iframe** | Paste one complete snippet with the artwork and code included. The editor must allow `srcdoc` and scripts. |
-| **Self-hosted JavaScript** | Download `mercury.js` and serve it alongside your page. One local copy supports multiple cards. |
-| **Self-hosted iframe** | Download the customized HTML and use its URL as the iframe `src`. |
-
-<details>
-<summary>Self-hosting, artwork and export options</summary>
-
-Save [mercury.js](mercury.js) next to your HTML file to run the component without a CDN.
+To host the component yourself, save [mercury.js](mercury.js) next to your page. This complete example updates a card and replays its intro without reloading the page.
 
 ```html
 <script defer src="./mercury.js"></script>
-<mercury-card text="MTSK" finish="silver" mode="card"></mercury-card>
+<mercury-card id="title" text="NOVA" intro="assemble"></mercury-card>
+<button type="button" id="replay">Replay in gold</button>
+
+<script>
+  customElements.whenDefined('mercury-card').then(() => {
+    const card = document.getElementById('title')
+    document.getElementById('replay').addEventListener('click', () => {
+      card.setAttribute('finish', 'gold')
+      card.replay()
+    })
+  })
+</script>
 ```
 
-Your site must allow the script and its frame. See [Mercury distribution](TECHNIQUES.md#mercury-distribution) for hosting requirements and version updates.
+Use `card.setAttribute('radius', '90')` to change the brush while the card is running. Use `card.removeAttribute('radius')` to restore automatic sizing.
 
-- **Artwork** — The editor accepts PNG, JPEG and WebP files up to 10 MB. A transparent PNG works best. The editor processes images locally and can remove a flat background. Embedded logos are visible in the code.
-- **Text** — Long names wrap to fit. Emoji details depend on the device's fonts.
-- **Download card** — Save the interactive design as standalone HTML.
-- **PNG** — Export the assembled text or logo on transparency.
-- **JPEG** — Capture the current scene, including its background and droplets.
+</details>
+
+<details>
+<summary><strong>Attribute reference</strong> · All 27 settings for &lt;mercury-card&gt;</summary>
+
+Omit an attribute to use its default. Use `yes` or `no` for switches. The component limits numeric settings to the ranges below. Set width, height and aspect ratio with CSS.
+
+| Artwork and finish | Values and behavior |
+| --- | --- |
+| `text` | Up to 24 characters, including emoji. Defaults to `MTSK`. Browsers with `Intl.Segmenter` count grapheme clusters. |
+| `logo` | Base64 PNG data URL from the editor. Takes precedence over `text`. Remove it to restore lettering. |
+| `mode` | `card` (default) for the full scene or `text` for transparent lettering or a logo. |
+| `finish` | `silver` (default), `gold` or `copper` (Rose copper). |
+| `color` | Six-digit hex such as `#8a60ed`. Overrides the preset metal and hides the switch. |
+| `background` | Six-digit hex such as `#101827`. Omit for studio lighting. Card mode only. |
+| `reflection` | `low` (Soft), `normal` (default) or `high`. |
+| `droplets` | `yes` (default) or `no` for side droplets in card mode. |
+| `switch` | `yes` (default) or `no` for the corner finish selector on interactive cards. |
+
+| Type and layout | Values and behavior |
+| --- | --- |
+| `font` | One installed family such as `Comic Sans MS`, or a generic family such as `monospace`. Up to 80 letters, digits, spaces, underscores or hyphens. |
+| `weight` | 100–1000. Automatic by default. Available weights depend on the font. |
+| `spacing` | −20 to 100 in the 210 px source lettering before fitting. Right-to-left text keeps natural spacing. |
+| `layout` | `auto` (default) wraps to fit, `horizontal` keeps one line, `vertical` stacks letters. |
+| `align` | `left`, `center` (default) or `right`. |
+| `valign` | `top`, `middle` (default) or `bottom`. |
+| `padding` | 0–40% of the shorter side. Use `padding="10"` for 10%. Automatic by default, with a small minimum margin. |
+
+| Interaction and playback | Values and behavior |
+| --- | --- |
+| `interactive` | `yes` (default) or `no`. Intro, ambient motion and destination links remain available when disabled. |
+| `radius` | 1–2000 CSS pixels. Scales with the card when omitted. |
+| `strength` | 0–20, default 1. Sets the local push. Zero still allows tap scatter. |
+| `scatter-strength` | 0.1–5, default 1. Sets burst energy independently of the pointer. |
+| `box` | `yes` (default) for the card, `no` for the section or `viewport` for the visible page. |
+| `trigger` | `double` (default) or `tap` to scatter. With a destination, these select a single-tap ripple or scatter respectively. |
+| `href` | Full HTTP or HTTPS URL without credentials. Reserves double-click and double-tap for navigation. |
+| `recovery` | 0.4–12 seconds, default 2.26. Sets return timing at normal speed. Local motion settles gradually. |
+| `speed` | 0.1–4, default 1. Multiplies playback speed, including intros and recovery. |
+| `intro` | `none` (embed default), `assemble` or `fade`. |
+| `quality` | `auto` (default), `high` for smoother outlines or `low` for lower rendering cost. |
 
 </details>
 
@@ -238,7 +283,7 @@ Expand a collection and select a card name to try it live. The **HTML** links op
 <details>
 <summary><strong>Demo 3 · Mercury</strong> — Interactive liquid metal</summary>
 
-Tap the corner dot to cycle between silver, gold and rose copper.
+Tap the corner dot on a full card to switch between silver, gold and rose copper. For custom lettering, logos and website embeds, see the [Mercury Typography guide](#customize-mercury-typography).
 
 | Live card | Try it | Source |
 | --- | --- | --- |
