@@ -523,7 +523,7 @@ $('#embedFile').onclick = () => {
   }
 };
 function suspendBackground(suspend){
-  for(const el of document.querySelectorAll('#stage mercury-card iframe,.brand-logo mercury-card iframe')){
+  for(const el of document.querySelectorAll('#stage mercury-card iframe,.brand mercury-card iframe')){
     el.contentWindow?.postMessage({channel:'dimensional',action:suspend?'suspend':'resume'},
       location.origin==='null'?'*':location.origin);
   }
@@ -753,11 +753,12 @@ function buildList(group) {
 }
 
 // Leave Mercury's own hover, pointer capture and scatter handlers intact.
-const brandLogo = $('.brand-logo');
+const brand = $('.brand');
 const homeLink = $('.brand a');
 let homeTimer;
 function bindLogoLink(canvas) {
   let tap;
+  const moved = e => Math.hypot(e.clientX - tap.clientX, e.clientY - tap.clientY) > 5;
   canvas.addEventListener('pointerdown', e => {
     const secondTap = !!homeTimer;
     clearTimeout(homeTimer);
@@ -765,12 +766,14 @@ function bindLogoLink(canvas) {
     tap = !secondTap && e.isPrimary && e.button === 0 ? e : null;
   });
   canvas.addEventListener('pointermove', e => {
-    if (tap && Math.hypot(e.screenX - tap.screenX, e.screenY - tap.screenY) > 5) tap = null;
+    if (tap && moved(e)) tap = null;
   });
   canvas.addEventListener('pointercancel', () => { tap = null; });
   canvas.addEventListener('pointerup', e => {
     if (tap?.pointerId !== e.pointerId) return;
+    const dragged = moved(e) || e.timeStamp - tap.timeStamp > 500;
     tap = null;
+    if (dragged) return;
     // Mercury uses a 330 ms double-tap window. Only a single tap should navigate.
     homeTimer = setTimeout(() => {
       homeTimer = null;
@@ -779,28 +782,41 @@ function bindLogoLink(canvas) {
   });
 }
 
-function mountBrand(source) {
+async function mountBrand() {
+  // Compose one high-resolution mask so both parts share a single liquid
+  // surface, pointer target and WebGL context. Only rasterize it once.
+  const icon = new Image();
+  icon.src = 'studio.png';
+  await icon.decode();
+  const label = homeLink.textContent.trim();
+  const mask = document.createElement('canvas');
+  const ctx = mask.getContext('2d');
+  const font = '750 310px system-ui, sans-serif';
+  ctx.font = font;
+  const metrics = ctx.measureText(label);
+  mask.width = 680 + Math.ceil(metrics.width);
+  mask.height = 640;
+  ctx.drawImage(icon, 0, 0, 640, 640);
+  ctx.font = font;
+  ctx.fillStyle = 'white';
+  ctx.fillText(label, 640, 320 + (metrics.actualBoundingBoxAscent - metrics.actualBoundingBoxDescent) / 2);
   const card = $('#brandEmbed').content.querySelector('mercury-card');
-  card.setAttribute('logo', source);
-  brandLogo.append(card);
-  const embed = card.querySelector('iframe');
-  embed.addEventListener('load', () => {
+  card.setAttribute('logo', mask.toDataURL());
+  card.addEventListener('mercury-ready', () => {
+    const embed = card.querySelector('iframe');
     const canvas = embed.contentDocument?.querySelector('canvas');
     if (!canvas) return;
+    embed.title = label + '. Click for Home. Drag to move the silver. Double-tap or press Enter to scatter.';
+    canvas.setAttribute('aria-label', embed.title);
     bindLogoLink(canvas);
-    brandLogo.classList.add('live');
-    canvas.addEventListener('webglcontextlost', () => brandLogo.classList.remove('live'));
+    brand.classList.add('live');
+    canvas.addEventListener('webglcontextlost', () => brand.classList.remove('live'));
+    canvas.addEventListener('webglcontextrestored', () => brand.classList.add('live'));
   });
+  brand.append(card);
 }
 if (customElements.get('mercury-card')) {
-  fetch('studio.png').then(response => {
-    if (!response.ok) throw new Error('Logo unavailable');
-    return response.blob();
-  }).then(blob => {
-    const reader = new FileReader();
-    reader.onload = () => mountBrand(reader.result);
-    reader.readAsDataURL(blob);
-  }).catch(() => { /* Keep the silver still. */ });
+  mountBrand().catch(() => { /* Keep the static logo and Home link. */ });
 }
 
 function route() {

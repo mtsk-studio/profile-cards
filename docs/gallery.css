@@ -14,12 +14,12 @@ svg:not([fill]){width:20px;height:20px;stroke:currentColor;stroke-width:1.7;stro
 .strip,.row,nav,.brand,.repo,.back,.controls,.controls>*{display:flex;align-items:center}
 .strip,.row{justify-content:space-between}
 .strip{min-height:73px;gap:18px}
-.brand{position:relative;gap:11px;font-size:19px;letter-spacing:-.045em;font-weight:660}
-.brand a::before{content:"";position:absolute;inset:0}
-.brand-logo{width:34px;aspect-ratio:1;overflow:hidden;display:grid;place-content:center;background:center/contain no-repeat url(studio-silver.png)}
-.brand-logo mercury-card{visibility:hidden;color-scheme:normal;width:350px;transform:scale(.5)}
-.brand-logo.live{position:relative;z-index:1;background-image:none}
-.brand-logo.live mercury-card{visibility:visible}
+.brand{position:relative;width:188px;height:44px;flex:none}
+.brand a{display:flex;align-items:center;gap:9px;height:100%;font-size:19px;letter-spacing:-.035em;font-weight:660;white-space:nowrap}
+.brand mercury-card{position:absolute;inset:0;display:block;overflow:hidden;opacity:0;pointer-events:none;color-scheme:normal}
+.brand.live a{opacity:0}
+.brand.live mercury-card{opacity:1;pointer-events:auto}
+.brand:has(a:focus-visible){outline:2px solid var(--mint);outline-offset:3px}
 nav{gap:6px;flex-wrap:wrap;justify-content:center}
 nav a,.repo,.back{font-size:14px;color:var(--muted);font-weight:530}
 nav a{padding:10px 17px;border-radius:9px}
@@ -122,7 +122,7 @@ footer div{display:flex;gap:24px}
 }
 @media(max-width:740px){
  .wrap{width:91%}
- .strip{flex-wrap:wrap;gap:10px;padding-top:13px}.brand{font-size:17px}.brand-logo{width:29px}.brand-logo mercury-card{width:300px}
+ .strip{flex-wrap:wrap;gap:10px;padding-top:13px}.brand{width:min(48vw,166px);height:40px}.brand a{font-size:17px}.brand img{width:29px;height:29px}
  nav{order:1;flex-basis:100%;padding-bottom:11px;justify-content:space-between;gap:2px}
  nav a{flex:1;text-align:center;font-size:13px;padding:11px 3px;white-space:nowrap}
  .repo{font-size:13px;padding:8px 11px}
@@ -158,7 +158,12 @@ footer div{display:flex;gap:24px}
  .heading h1{font-size:22px}.meta{letter-spacing:.05em}
 }
 @media(max-width:390px){nav a{padding-inline:1px;font-size:12px}}
-@media(max-width:355px){.intro img,#save svg{display:none}.controls{gap:4px}}
+@media(max-width:355px){
+ .intro img,#save svg,.repo svg:last-child{display:none}
+ .controls{gap:4px}
+ .repo{padding-inline:9px;gap:6px}
+ nav a{font-size:11px}
+}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 
 #editor{margin:0 0 24px;padding:18px;background:var(--paper);border:1px solid var(--line);border-radius:14px;font-size:14px}
