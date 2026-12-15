@@ -206,7 +206,8 @@ footer div{display:flex;gap:24px}
 #embedDialog legend{color:var(--muted);font-size:13px;padding:0}
 #embedDialog input{accent-color:var(--mint);margin:0;width:17px;height:17px}
 #embedDialog .delivery{display:flex;align-items:center;gap:12px;margin:12px 0}
-#editor #format{flex:1;min-width:0}
+#editor #format,#editor #scatter{flex:1;min-width:0}
+#editor #scatterHint{line-height:1.45;margin:0 0 12px}
 #editor #embedHint{line-height:1.55}
 #editor #embedFile{margin-top:12px;font-size:13px}
 #embedDialog .row{gap:12px}

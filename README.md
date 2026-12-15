@@ -65,15 +65,35 @@ Hover or drag through the metal to move it. Double-click or double-tap to scatte
 Load the script once per page. Add a `<mercury-card>` wherever you want a design.
 
 ```html
-<script defer src="https://cdn.jsdelivr.net/gh/mtsk-studio/profile-cards@4730b8f3a38cb6714e1aaca7a0bc6309011be1d7/mercury.js"
-  integrity="sha384-EPWoby4rWKNREv2air2pkp5I/nvDjJm4ffeUmWwduKci6MA5DhUfhJIEveQG8vow"
+<script defer src="https://cdn.jsdelivr.net/gh/mtsk-studio/profile-cards@306ebf80a7707d08c04fb305e32715c8ef653f88/mercury.js"
+  integrity="sha384-Zl0TrI913t76S1hriU7xbE+x46XqHxPHwp4W4EoN1PgpwqO3bi4x4z8eLRBIuGY7"
   crossorigin="anonymous"></script>
-<mercury-card text="NOVA" finish="gold" mode="text"></mercury-card>
+<mercury-card text="NOVA" finish="gold" mode="text" box="yes"></mercury-card>
 ```
 
 Set `finish` to `silver`, `gold` or `copper`. Use `mode="card"` to add the background, droplets and metal switch. By default the card follows the available width and uses a 3.5 : 1 banner. In **Copy embed → Size and layout**, try a square, portrait or custom container before copying the code.
 
-This snippet loads [a fixed version of mercury.js](https://github.com/mtsk-studio/profile-cards/blob/4730b8f3a38cb6714e1aaca7a0bc6309011be1d7/mercury.js) through jsDelivr. The browser checks the file against the integrity hash. The embed makes no requests to GitHub Pages.
+This snippet loads [a fixed version of mercury.js](https://github.com/mtsk-studio/profile-cards/blob/306ebf80a7707d08c04fb305e32715c8ef653f88/mercury.js) through jsDelivr. The browser checks the file against the integrity hash. The embed makes no requests to GitHub Pages.
+
+<details>
+<summary>Scatter across a header or section</summary>
+
+In **Copy embed**, choose **Simple HTML** or **Self-hosted JavaScript**, then set **Scatter** to **Across the section**. With the script above loaded, this example works like the [interactive 404 heading](https://mtsk-studio.github.io/404/).
+
+```html
+<header data-mercury-scope style="padding:48px 0">
+  <mercury-card text="404" mode="text" finish="silver"
+    box="no" trigger="tap" style="max-width:420px"></mercury-card>
+</header>
+```
+
+- `box="yes"` keeps the metal inside the card. This is the default.
+- `box="no"` lets droplets travel across the visible area of the nearest ancestor marked `data-mercury-scope`. Without a marker, Mercury uses the closest header, section, article or dialog, then the viewport. Choose an area larger than the card.
+- `trigger="tap"` scatters on a single tap or click. Omit it for double-tap or double-click. Press Enter while the canvas has focus to scatter from the keyboard.
+
+The scatter setting controls travel distance. Use `mode="text"` for a transparent background. Plain iframe embeds keep particles inside their frame.
+
+</details>
 
 <details>
 <summary>Size, position and wrap your lettering</summary>

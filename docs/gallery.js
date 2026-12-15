@@ -68,8 +68,8 @@ let label = 'MTSK', logo = '', typingTimer, feedbackTimer, lastMessage = '', rev
 const metals = ['silver','gold','copper'];
 const escapeAttr = s => s.replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;').replaceAll('>','&gt;');
 // Commit and digest are a pair. The public snippet never follows main or the gallery URL.
-const mercuryURL = 'https://cdn.jsdelivr.net/gh/mtsk-studio/profile-cards@4730b8f3a38cb6714e1aaca7a0bc6309011be1d7/mercury.js';
-const mercuryIntegrity = 'sha384-EPWoby4rWKNREv2air2pkp5I/nvDjJm4ffeUmWwduKci6MA5DhUfhJIEveQG8vow';
+const mercuryURL = 'https://cdn.jsdelivr.net/gh/mtsk-studio/profile-cards@306ebf80a7707d08c04fb305e32715c8ef653f88/mercury.js';
+const mercuryIntegrity = 'sha384-Zl0TrI913t76S1hriU7xbE+x46XqHxPHwp4W4EoN1PgpwqO3bi4x4z8eLRBIuGY7';
 const shape = $('#shape'), sample = $('#sample');
 const widthLimit = $('#maxWidth'), position = $('#position');
 function maxWidth() {
@@ -79,6 +79,7 @@ widthLimit.oninput = () => updateEmbed(true);
 widthLimit.onchange = () => { widthLimit.value = maxWidth() || ''; };
 function layoutOptions() {
   const settings = {};
+  if (!$('#scatter').disabled) settings.box = $('#scatter').value;
   if (!logo && $('#layout').value !== 'auto') settings.layout = $('#layout').value;
   if ($('#align').value !== 'Center') settings.align = $('#align').value.toLowerCase();
   if ($('#valign').value !== 'Middle') settings.valign = $('#valign').value.toLowerCase();
@@ -99,7 +100,7 @@ function previewEmbed() {
     : 'Set a max width to position the card inside a wider section. Padding uses the shorter side.';
   const card = sample.firstElementChild || document.createElement('mercury-card');
   const options = embedOptions();
-  for (const key of ['text','finish','logo','mode','layout','align','valign','padding']) {
+  for (const key of ['text','finish','logo','mode','layout','align','valign','padding','box']) {
     if (options[key]) card.setAttribute(key, options[key]);
     else card.removeAttribute(key);
   }
@@ -164,6 +165,19 @@ function updateEmbed(onlyLayout = false) {
   }
   if (!dialog.open) return;
 
+  const format = $('#format').value;
+  const scatter = $('#scatter');
+  const contained = format === 'frame' || format === 'hosted';
+  if (contained && !scatter.disabled) {
+    scatter.dataset.previous = scatter.value;
+    scatter.value = 'yes';
+  } else if (!contained && scatter.disabled) scatter.value = scatter.dataset.previous || 'yes';
+  scatter.disabled = contained;
+  $('#scatterHint').textContent = contained
+    ? 'An iframe keeps the scatter inside the card. Choose Simple HTML or Self-hosted JavaScript to spread it across a section.'
+    : scatter.value === 'no'
+      ? 'Double-tap the preview to scatter. On your site, use data-mercury-scope on a surrounding element to choose the area.'
+      : 'Double-click or double-tap the preview to scatter the metal.';
   previewEmbed();
   const {mode,finish:metal} = embedOptions();
   const fill = shape.value === 'fill';
@@ -171,7 +185,6 @@ function updateEmbed(onlyLayout = false) {
     ['margin-right:auto;', 'margin-inline:auto;', 'margin-left:auto;'][position.selectedIndex] : '';
   const size = fill ? 'height:100%;aspect-ratio:3.5' : 'aspect-ratio:' + shape.value;
   const frameStyle = 'display:block;width:100%;' + placement + size + ';border:0;background:transparent;color-scheme:normal;pointer-events:auto';
-  const format = $('#format').value;
   const file = $('#embedFile');
   const hint = $('#embedHint');
   $('#only').textContent = logo ? 'Logo only' : 'Text only';

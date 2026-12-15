@@ -197,6 +197,10 @@ The component and `MercuryCard.documentFor()` accept `layout`, `align`, `valign`
 
 Test width-only sizing, a parent with a fixed height, a live aspect ratio change, touch after resizing and two independently configured cards on the same page. See the [responsive examples](README.md#customize-mercury-typography).
 
+**Scatter outside the card**
+
+With `box="no"`, the Web Component samples particle positions from its own scene and draws polished droplets on a temporary canvas in the host document. The layer follows the visible bounds of `data-mercury-scope` or a surrounding section, ignores pointer input and shares the animation clock with the text. Repeated taps redirect droplets from their current positions. The component removes the layer on return, dismissal or removal. The normal renderer handles hover, drag and the assembled artwork. Standalone iframe exports keep their original scatter boundaries.
+
 **Host requirements**
 
 - Allow the script source and scripted frames. The component uses inline styles and script inside `srcdoc` and propagates a nonce supplied on its script tag. For strict policies, serve the exported HTML from an allowed origin with an appropriate policy. Logo data needs permission for PNG data URLs.

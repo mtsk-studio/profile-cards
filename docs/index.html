@@ -14,9 +14,9 @@
   <meta name="twitter:card" content="summary_large_image">
   <title>Profile Cards · MTSK Studio</title>
   <link rel="icon" href="mark.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="gallery.css?v=mercury-4730b8f">
-  <script id="mercuryScript" defer src="mercury.bundle.js?v=4730b8f"></script>
-  <script defer src="gallery.js?v=mercury-4730b8f"></script>
+  <link rel="stylesheet" href="gallery.css?v=mercury-306ebf8">
+  <script id="mercuryScript" defer src="mercury.bundle.js?v=306ebf8"></script>
+  <script defer src="gallery.js?v=mercury-306ebf8"></script>
 </head>
 <body>
   <svg width="0" height="0" fill="none" aria-hidden="true" style="position:absolute"><defs>
@@ -129,7 +129,7 @@
           </div>
         </div>
         <div id="result" role="status"></div>
-        <dialog id="embedDialog" aria-labelledby="dialogTitle">
+        <dialog id="embedDialog" aria-labelledby="dialogTitle" data-mercury-scope>
           <div class="row"><h2 id="dialogTitle">Embed Mercury</h2><button id="close" aria-label="Close" type="button">×</button></div>
           <div id="sample" aria-label="Interactive embed preview"></div>
           <fieldset>
@@ -137,6 +137,14 @@
             <label><input type="radio" name="appearance" value="card" checked> With card</label>
             <label><input type="radio" name="appearance" value="text"> <span id="only">Text only</span></label>
           </fieldset>
+          <div class="delivery">
+            <label for="scatter">Scatter</label>
+            <select id="scatter" aria-describedby="scatterHint">
+              <option value="yes">Inside the card</option>
+              <option value="no">Across the section</option>
+            </select>
+          </div>
+          <p id="scatterHint"></p>
           <details id="sizing">
             <summary>Size and layout</summary>
             <div class="placement">
