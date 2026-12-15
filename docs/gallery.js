@@ -68,8 +68,8 @@ let label = 'MTSK', logo = '', typingTimer, feedbackTimer, lastMessage = '', rev
 const metals = ['silver','gold','copper'];
 const escapeAttr = s => s.replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;').replaceAll('>','&gt;');
 // Commit and digest are a pair. The public snippet never follows main or the gallery URL.
-const mercuryURL = 'https://cdn.jsdelivr.net/gh/mtsk-studio/profile-cards@e82e60ba3d6d520f0cf92010e5e46b774715adf2/mercury.js';
-const mercuryIntegrity = 'sha384-0dzPZi647luh8a+wWZGVvkaUSlH7hADPFsN401cJtzoTu87P+yhHkTZPlU3nCcbc';
+const mercuryURL = 'https://cdn.jsdelivr.net/gh/mtsk-studio/profile-cards@5787fda66fc33d2b57d4186178570b52083b6954/mercury.js';
+const mercuryIntegrity = 'sha384-bWVytH8GQUBHuJMIKFZaeNJNay9MUSXFI/N6qqd2HGyBvK7sHy9z/bNo/1DbS+Y+';
 const shape = $('#shape'), sample = $('#sample');
 const widthLimit = $('#maxWidth'), position = $('#position');
 function maxWidth() {
@@ -77,6 +77,100 @@ function maxWidth() {
 }
 widthLimit.oninput = () => updateEmbed(true);
 widthLimit.onchange = () => { widthLimit.value = maxWidth() || ''; };
+const meters = [
+  ['radius','Radius (px)',1,2000,1,0],
+  ['strength','Push strength',0,20,.1,1],
+  ['scatter-strength','Scatter strength',.1,5,.1,1],
+  ['recovery','Recovery (s)',.4,12,.01,2.26],
+  ['speed','Speed',.1,4,.1,1]
+];
+const controls = ['color','background','font','weight','spacing','interactive','droplets','switch',
+  'intro','quality','reflection','href',...meters.map(m=>m[0])];
+for (const [key,title,min,max,step,initial] of meters) {
+  const row = document.createElement('div');
+  row.className = 'meter';
+  const label = document.createElement('label');
+  label.textContent = title;
+  label.htmlFor = key;
+  const slider = document.createElement('input'), number = document.createElement('input');
+  number.type='number'; slider.type='range';
+  number.id=key; slider.id=key+'Range';
+  slider.setAttribute('aria-label',title);
+  for (const el of [slider,number]) {
+    el.min=min; el.max=max; el.step=step;
+  }
+  if (initial) number.defaultValue=initial;
+  number.placeholder='Auto';
+  // Give the first 100 px of reach room on a short slider. The number field
+  // still accepts every pixel all the way to 2000.
+  const radial=key==='radius';
+  if(radial){slider.min=0; slider.max=1000;}
+  slider.defaultValue=initial||0;
+  const syncSlider=()=>{
+    slider.value=radial ? Math.round(Math.sqrt(Math.max(0,number.value)/max)*1000) : number.value||initial;
+    if(radial)slider.setAttribute('aria-valuetext',number.value?number.value+' px':'Automatic');
+  };
+  slider.oninput=()=>{
+    number.value=radial ? (slider.valueAsNumber?Math.max(1,Math.round(max*(slider.value/1000)**2)):'') : slider.value;
+    if(radial)slider.setAttribute('aria-valuetext',number.value?number.value+' px':'Automatic');
+  };
+  number.oninput=syncSlider;
+  number.onchange=()=>{
+    if(number.value)number.value=radial?Math.max(min,Math.min(max,Math.round(number.value))):slider.value;
+    else if(initial)number.value=initial;
+    syncSlider();
+  };
+  syncSlider();
+  row.append(label,slider,number);
+  $('#physics').append(row);
+}
+$('#presets').onclick=event=>{
+  const preset=event.target.dataset.motion;
+  if(!preset)return;
+  $('#interactive').checked=true;
+  const settings={wide:[90,4,1,2.26,1],burst:[140,7,2,3,1]}[preset];
+  meters.forEach(([key],i)=>{
+    const input=$('#'+key);
+    input.value=settings?settings[i]:input.defaultValue;
+    input.oninput();
+  });
+  if(!$('#scatter').disabled)$('#scatter').value=settings?'viewport':'yes';
+  updateEmbed(true);
+};
+function advancedOptions() {
+  const values={};
+  for (const [key,,min,max,,initial] of meters) {
+    const field=$('#'+key);
+    if (!field.value) continue;
+    const n=Math.min(max,Math.max(min,field.valueAsNumber));
+    if (Number.isFinite(n) && n!==initial) values[key]=String(n);
+  }
+  if ($('#tintEnabled').checked) values.color=$('#color').value;
+  if ($('#bgEnabled').checked) values.background=$('#background').value;
+  for(const key of ['interactive','droplets','switch']) if(!$('#'+key).checked)values[key]='no';
+  for(const key of ['intro','reflection','quality']){
+    const option=$('#'+key);
+    if(option.value!==({intro:'none',reflection:'normal',quality:'auto'})[key])values[key]=option.value;
+  }
+  if(!logo){
+    const font=$('#font').value.trim();
+    if(/^[\p{L}\p{N} _-]{1,80}$/u.test(font))values.font=font;
+    if($('#weight').value)values.weight=$('#weight').value;
+    if($('#spacing').value)values.spacing=String(Math.max(-20,Math.min(100,$('#spacing').valueAsNumber)));
+  }
+  const link=$('#href').value.trim();
+  if(link){
+    try{
+      const dest=new URL(link);
+      if(['http:','https:'].includes(dest.protocol)&&!dest.username&&!dest.password)values.href=dest.href;
+    }catch{}
+  }
+  const invalid=!!link&&!values.href;
+  $('#linkHint').classList.toggle('invalid',invalid);
+  $('#linkHint').textContent=invalid?'Enter a full http:// or https:// address without credentials. This link will be omitted.':
+    'The arrow opens a new tab. In double-tap mode, a single tap also follows the link. Disable interaction to link the whole surface.';
+  return values;
+}
 function layoutOptions() {
   const settings = {trigger:$('#trigger').value};
   if (!$('#scatter').disabled) settings.box = $('#scatter').value;
@@ -84,12 +178,20 @@ function layoutOptions() {
   if ($('#align').value !== 'Center') settings.align = $('#align').value.toLowerCase();
   if ($('#valign').value !== 'Middle') settings.valign = $('#valign').value.toLowerCase();
   if ($('#inset').value) settings.padding = $('#inset').value;
-  return settings;
+  return {...settings,...advancedOptions()};
 }
 const embedOptions = () => ({
   text: label, logo, finish: metals[finish],
   mode: $('input[name="appearance"]:checked').value, ...layoutOptions()
 });
+const optionNames=['text','finish','logo','mode','layout','align','valign','padding','box','trigger',...controls];
+function configure(card,options) {
+  for(const key of optionNames){
+    if(options[key]!=null){
+      if(card.getAttribute(key)!==String(options[key]))card.setAttribute(key,options[key]);
+    }else if(card.hasAttribute(key))card.removeAttribute(key);
+  }
+}
 function previewEmbed() {
   const fill = shape.value === 'fill';
   const ratio = fill ? 3.5 : Number(shape.value);
@@ -100,10 +202,14 @@ function previewEmbed() {
     : 'Set a max width to position the card inside a wider section. Padding uses the shorter side.';
   const card = sample.firstElementChild || document.createElement('mercury-card');
   const options = embedOptions();
-  for (const key of ['text','finish','logo','mode','layout','align','valign','padding','box','trigger']) {
-    if (options[key]) card.setAttribute(key, options[key]);
-    else card.removeAttribute(key);
-  }
+  configure(card,options);
+  sample.classList.toggle('clear',options.mode==='text');
+  $('#finishChoice').selectedIndex=finish;
+  $('#playIntro').disabled=!options.intro;
+  for(const key of ['designText','weight','spacing','font'])$('#'+key).disabled=!!logo;
+  $('#letterCount').textContent=logo?'Switch back to text in the main editor to use typography controls.':$('#count').textContent;
+  for(const key of ['droplets','switch','background','bgEnabled'])$('#'+key).disabled=options.mode==='text';
+  $('#switch').disabled||=!!options.color||options.interactive==='no';
   card.style.width = 'min(100%, ' + Math.min(ratio * 180,maxWidth() || Infinity) + 'px)';
   card.style.justifySelf = maxWidth() ? ['start','center','end'][position.selectedIndex] : 'center';
   card.style.setProperty('--mercury-ratio', ratio);
@@ -126,11 +232,31 @@ $('#resetSize').onclick = () => {
   }
   updateEmbed(true);
 };
-dialog.addEventListener('close', () => sample.replaceChildren());
+$('#playIntro').onclick=()=>sample.firstElementChild?.replay();
+$('#resetAll').onclick=()=>{
+  for(const el of dialog.querySelectorAll('input,select')){
+    if(el.id==='designText')continue;
+    if(el.tagName==='SELECT') el.selectedIndex=Math.max(0,[...el.options].findIndex(o=>o.defaultSelected));
+    else if(['checkbox','radio'].includes(el.type)) el.checked=el.defaultChecked;
+    else el.value=el.defaultValue;
+  }
+  $('#radius').oninput();
+  delete $('#scatter').dataset.previous;
+  $('#scatter').disabled=false;
+  finish=0;
+  updateEmbed();
+};
+dialog.addEventListener('close', () => {
+  sample.replaceChildren();
+  if (!editor.hidden){
+    updateEmbed();
+    applyStage();
+  }
+});
 function portableHTML() {
   return customElements.get('mercury-card').documentFor(embedOptions());
 }
-// Keep the preview in memory. Its Blob URL shares the gallery origin for capture.
+// Use the original editable file for a default card download.
 let previewURL, standaloneURL;
 function htmlFile(html) {
   return new Blob([html], {type:'text/html;charset=utf-8'});
@@ -146,7 +272,7 @@ function mercuryPreview() {
   return previewURL;
 }
 function cardHTML() {
-  return customElements.get('mercury-card').documentFor({text:label, logo, finish:metals[finish]});
+  return portableHTML();
 }
 function clearStandalone() {
   if (standaloneURL) URL.revokeObjectURL(standaloneURL);
@@ -157,11 +283,9 @@ function updateEmbed(onlyLayout = false) {
   if (!onlyLayout) {
     $('#metal').selectedIndex = finish;
     clearStandalone();
-    $('#standalone').hidden = !!logo;
-    if (!logo) {
-      standaloneURL = URL.createObjectURL(htmlFile(cardHTML()));
-      $('#standalone').href = standaloneURL;
-    }
+    $('#standalone').hidden = false;
+    standaloneURL = URL.createObjectURL(htmlFile(cardHTML()));
+    $('#standalone').href = standaloneURL;
   }
   if (!dialog.open) return;
 
@@ -176,9 +300,11 @@ function updateEmbed(onlyLayout = false) {
   const single = $('#trigger').value === 'tap';
   const gesture = single ? 'Click or tap once' : 'Double-click or double-tap';
   const tip = contained ? ' An iframe keeps the scatter inside the card. Choose a JavaScript embed for a wider area.'
+    : scatter.value === 'viewport' ? ' Droplets can travel across the entire visible page.'
     : scatter.value === 'no' ? (single ? '' : ' A single tap makes a local ripple.') +
       ' Use data-mercury-scope to choose the area on your site.' : '';
-  $('#scatterHint').textContent = gesture + ' to scatter the metal.' + tip;
+  $('#scatterHint').textContent = $('#interactive').checked ? gesture + ' to scatter the metal.' + tip :
+    'Interaction is off. The card still renders and plays your selected intro.';
   previewEmbed();
   const {mode,finish:metal} = embedOptions();
   const fill = shape.value === 'fill';
@@ -195,7 +321,8 @@ function updateEmbed(onlyLayout = false) {
   const frame = (content) => `<iframe title="Mercury ${logo?'logo':'lettering'}" loading="lazy"\n  style="${frameStyle}"\n  ${content}></iframe>`;
   if (format === 'frame') {
     hint.textContent = 'Paste the entire iframe. Everything is included, even offline. Your editor must allow srcdoc and scripts.';
-    snippet.value = frame('sandbox="allow-scripts"\n  srcdoc="' + escapeAttr(portableHTML()) + '"');
+    const links=advancedOptions().href?' allow-popups allow-popups-to-escape-sandbox':'';
+    snippet.value = frame('sandbox="allow-scripts'+links+'"\n  srcdoc="' + escapeAttr(portableHTML()) + '"');
   } else if (format === 'hosted') {
     hint.textContent = 'Download the HTML and host it next to your page. Change src if you put it elsewhere.';
     snippet.value = frame('src="./mercury-typography.html"');
@@ -207,7 +334,7 @@ function updateEmbed(onlyLayout = false) {
     hint.textContent = local
       ? 'Save mercury.js next to your page. Include it once for all your cards. No external host is needed.'
       : 'Load Mercury once per page. jsDelivr serves the pinned file from GitHub. No other library is required.';
-    const attrs = Object.entries(layoutOptions()).map(([key,value]) => '\n  '+key+'="'+value+'"').join('');
+    const attrs = Object.entries(layoutOptions()).map(([key,value]) => '\n  '+key+'="'+escapeAttr(value)+'"').join('');
     const dimensions = (fill || placement ? 'display:block;width:100%;' + placement : '') +
       (fill ? 'height:100%' : shape.value === '3.5' ? '' : '--mercury-ratio:' + shape.value);
     const style = dimensions ? '\n  style="' + dimensions + '"' : '';
@@ -226,10 +353,36 @@ $('#embedFile').onclick = () => {
     document.body.append(link); link.click(); link.remove();
   }
 };
-$('#embed').onclick = () => { dialog.showModal(); updateEmbed(true); dialog.scrollTop = 0; };
+$('#embed').onclick = () => {
+  $('#designText').value=word.value;
+  dialog.showModal();
+  updateEmbed(true);
+  dialog.scrollTop = $('#customize').scrollTop = 0;
+};
 $('#close').onclick = () => dialog.close();
-dialog.onchange = () => updateEmbed(true);
-$('#metal').onchange = e => { finish=e.target.selectedIndex; updateEmbed(); send('sync'); };
+let refreshTimer;
+function refreshControls(event) {
+  clearTimeout(refreshTimer);
+  const id = event.target.id;
+  if(id==='designText'){
+    if(event.isComposing)return;
+    word.value=event.target.value;
+    editText();
+    if(event.target.value!==word.value)event.target.value=word.value;
+    return;
+  }
+  if(id==='color')$('#tintEnabled').checked=true;
+  if(id==='background')$('#bgEnabled').checked=true;
+  if(id==='finishChoice'){
+    finish=$('#finishChoice').selectedIndex;
+    $('#tintEnabled').checked=false;
+  }
+  if(event.type==='input')refreshTimer=setTimeout(()=>updateEmbed(true),event.target.type==='range'?24:90);
+  else updateEmbed(true);
+}
+dialog.addEventListener('input',refreshControls);
+dialog.onchange=refreshControls;
+$('#metal').onchange = e => { finish=e.target.selectedIndex; $('#tintEnabled').checked=false; updateEmbed(); applyStage(); };
 function editText() {
   clearTimeout(typingTimer);
   const units = segmenter ? segmenter.segment(word.value) : word.value;
@@ -243,7 +396,7 @@ function editText() {
   $('#count').textContent = count + '/24';
   label = result.trim().normalize('NFC') || 'MTSK';
   updateEmbed();
-  typingTimer = setTimeout(() => send('text'), 120);
+  typingTimer = setTimeout(() => { if(!editor.hidden && !dialog.open)applyStage(); }, 120);
 }
 word.addEventListener('input', event => { if (!event.isComposing) editText(); });
 word.addEventListener('compositionend', editText);
@@ -259,7 +412,7 @@ function setArtwork(source, name) {
   else $('#logoPreview img').removeAttribute('src');
   $('#logoPreview span').textContent = name;
   notify(logo ? 'Processed locally. The embed includes a copy of your logo.' : '');
-  updateEmbed(); send('artwork');
+  updateEmbed(); applyStage();
 }
 async function importLogo(file) {
   const token=++revision;
@@ -322,7 +475,10 @@ function receiveImage(data) {
 }
 // Keep a customized standalone copy portable without a hosted asset or script.
 $('#save').addEventListener('click', e => {
-  if (editor.hidden || (!logo && label === 'MTSK' && !finish)) return;
+  if (editor.hidden) return;
+  const options=embedOptions();
+  if(!logo && label==='MTSK' && !finish && options.mode==='card' && options.trigger==='double' &&
+    (!options.box||options.box==='yes') && Object.keys(options).every(k=>['text','finish','logo','mode','trigger','box'].includes(k))) return;
   e.preventDefault();
   downloadBlob(htmlFile(cardHTML()), 'mercury-typography.html');
 });
@@ -354,6 +510,25 @@ function announcePause() {
   toggle.title = paused ? 'Resume' : 'Pause';
   toggle.setAttribute('aria-label', toggle.title);
   toggle.querySelector('use').setAttribute('href', paused ? '#resume' : '#pause');
+}
+function applyStage(){
+  const card=stage.querySelector('mercury-card');
+  if(!card)return;
+  const options=embedOptions();
+  configure(card,options);
+  $('#hint').textContent=options.interactive==='no'?'Pointer interaction is off. Customize it in Copy embed.':
+    (options.trigger==='tap'?'Tap or click':'Double-tap or double-click')+' to scatter. Drag to move the metal.';
+  const limit=maxWidth();
+  stage.style.maxWidth=limit?limit+'px':'';
+  stage.style.marginInline=limit?['0 auto','auto','auto 0'][position.selectedIndex]:'';
+  const ratio=shape.value;
+  stage.style.setProperty('--ratio',ratio==='3.5'||ratio==='fill'?'':ratio);
+  stage.style.maxHeight=ratio==='0.5'||ratio==='1'?'75svh':'';
+  if(ratio==='0.5'||ratio==='1'){
+    stage.style.maxWidth='min('+(limit?limit+'px':'100%')+','+(75*Number(ratio))+'svh)';
+    if(!limit)stage.style.marginInline='auto';
+  }
+  send('sync');
 }
 function send(action,extra={}) {
   frame?.contentWindow?.postMessage({channel:'dimensional', action, paused, finish, ...extra, text: editor.hidden ? undefined : label, logo: !editor.hidden && (action==='artwork'||action==='sync') ? logo : undefined}, location.origin === 'null' ? '*' : location.origin);
@@ -488,7 +663,19 @@ function route() {
       if (i === selected) a.setAttribute('aria-current', 'true');
       else a.removeAttribute('aria-current');
     });
-    if (frame?.getAttribute('src') !== src) {
+    for (const name of ['--ratio','max-width','max-height','margin-inline'])stage.style.removeProperty(name);
+    if (!editor.hidden) {
+      let card=stage.querySelector('mercury-card');
+      if(!card){
+        card=document.createElement('mercury-card');
+        card.style.cssText='display:block;width:100%;height:100%';
+        configure(card,embedOptions());
+        card.addEventListener('mercury-ready',()=>{ if(card.isConnected)send('sync'); });
+        stage.replaceChildren(card);
+        frame=card.querySelector('iframe');
+      }
+      applyStage();
+    } else if (frame?.getAttribute('src') !== src) {
       frame = document.createElement('iframe');
       frame.title = title;
       frame.src = src;

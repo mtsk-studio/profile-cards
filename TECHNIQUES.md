@@ -85,7 +85,7 @@ Keep the camera axes parallel to the window. Choose a far plane beyond the back 
 
 **For text and logos.** Measure grapheme clusters and glyph bounds. Use the mask's visible bounds to center the artwork. Typography accumulates overlapping splats in a texture with additive blending, then shades a common surface. A spring pulls each displaced particle toward its home. Check the holes in O and B, a long name, a transparent silhouette and small internal details.
 
-The [gallery editor](docs/gallery.js) limits text to 24 characters and accepts PNG, JPEG or WebP up to 10 MB. `importLogo` rasterizes the image locally and can remove a flat background. The component receives PNG data. The customized download stores artwork and finish in the HTML. The PNG capture draws the assembled shape on transparency. JPEG captures the current scene. See [usage and embed options](README.md#customize-mercury-typography).
+The [gallery editor](docs/gallery.js) limits text to 24 characters and accepts PNG, JPEG or WebP up to 10 MB. `importLogo` rasterizes the image locally and can remove a flat background. The component receives PNG data. The customized download stores the artwork, material, type and motion settings in the HTML. PNG draws the assembled shape on transparency. JPEG captures the scene within the card. See the [attribute reference](README.md#customize-mercury-typography).
 
 **Check the host page.** A working standalone canvas can lose hover inside a covered frame. Inspect the element under the pointer. Keep the iframe interactive, its background transparent in bare mode and navigation separate from drag handling. The gallery's `mountBrand` and `bindLogoLink` preserve Mercury's 330 ms double-tap gesture while a single logo click returns home. A plain copy of the embed needs no gallery navigation code.
 
@@ -199,13 +199,21 @@ Test width-only sizing, a parent with a fixed height, a live aspect ratio change
 
 **Scatter outside the card**
 
-With `box="no"`, the Web Component samples particle positions from its own scene and draws polished droplets on a temporary canvas in the host document. The layer follows the visible bounds of `data-mercury-scope` or a surrounding section, ignores pointer input and shares the animation clock with the text. Repeated taps redirect droplets from their current positions. The component removes the layer on return, dismissal or removal. The normal renderer handles hover, drag and the assembled artwork. Standalone iframe exports keep their original scatter boundaries.
+With `box="no"`, the Web Component draws escaped particles on a temporary canvas in the host document. The layer follows the visible bounds of `data-mercury-scope` or a surrounding section. With `box="viewport"` it uses the whole visible page. Input remains local to the Mercury surface. The outer layer ignores pointer input and disappears on return, dismissal or removal. Plain iframe exports stay within their own bounds.
+
+Hover and drag share the spring positions with the outer layer, which clips out the card to avoid drawing particles twice. For a burst, sample the glyph and redirect a cloud toward randomized destinations. Repeated taps redirect the cloud from its current positions. The layer limits its pixel count, samples a subset of the particles and reuses a single shaded bead.
+
+**Tuning the interaction**
+
+The scene converts `radius` from CSS pixels to simulation units with `2 * radius / canvasHeight`. This keeps the brush circular at different display densities. `strength` multiplies the local push. `scatter-strength` sets the separate burst energy. The renderer advances stiff springs in bounded steps and shades once per frame. The `recovery` setting retimes particle motion independently of the lighting, while `speed` changes both. The `quality` setting limits the longest render dimension to 960, 1800 or 2880 pixels for low, auto and high respectively.
+
+The preview and gallery use the same component as the public embed. For a hosted HTML export, `MercuryCard.documentFor()` serializes validated artwork and escaped attributes into the standalone scene. Normal attribute changes on a live component are grouped before updating the frame. A mode change recreates the document. Call `card.replay()` to replay the intro.
 
 **Host requirements**
 
 - Allow the script source and scripted frames. The component uses inline styles and script inside `srcdoc` and propagates a nonce supplied on its script tag. For strict policies, serve the exported HTML from an allowed origin with an appropriate policy. Logo data needs permission for PNG data URLs.
 - Use a container with real width. Avoid overlays, `inert` and `pointer-events: none` above the frame. A transparent card still needs hit testing.
-- A self-contained iframe uses `sandbox="allow-scripts"`. An editor that strips `srcdoc` needs the self-hosted iframe option. For several hosted designs, give each HTML file a distinct path.
+- A self-contained iframe uses `sandbox="allow-scripts"`. The editor adds popup permissions only for a valid HTTP or HTTPS link. The host browser can still restrict new tabs. An editor that strips `srcdoc` needs the self-hosted iframe option. For several hosted designs, give each HTML file a distinct path.
 - Update text, mode, finish or logo with attributes or the matching properties. `mode="text"` removes the background for logos too. Press Space with the frame focused to pause or resume, or R to reset.
 
 **Publishing a new build**
@@ -213,7 +221,8 @@ With `box="no"`, the Web Component samples particle positions from its own scene
 1. Edit the source files above. Run `node tools/build-mercury.mjs` from the repository root. The build writes the root file and the gallery bundle. Run `node tools/build-mercury.mjs --check` to verify them and print the integrity digest.
 2. Commit the bundle and keep that commit reachable. Use its full Git commit ID for the jsDelivr URL. Confirm the served bytes match the bundle before updating the URL and integrity hash together in the README and gallery. Existing pinned snippets must stay unchanged.
 3. Run `python tools/test-mercury.py` with Python Playwright and its Chromium browser installed. It blocks external requests, checks independent instances and tests pointer and touch input with the normal renderer and the forced Canvas fallback. The test tools are not needed by visitors.
-4. Verify the generated snippets in a second origin with Pages blocked. Test two independent cards, special characters, a logo, transparency, touch, pointer movement, double-tap, resize, and WebGL disabled. For self-hosted options, block all remote requests.
+4. Run `python tools/test-mercury-options.py` for settings, input limits, links, logos, intro playback and viewport scatter. Set the `BROWSER` environment variable to `firefox` or `webkit` to repeat that suite with another installed Playwright browser.
+5. Verify the generated snippets in a second origin with Pages blocked. Test two independent cards, special characters, a logo, transparency, touch, pointer movement, double-tap, resize, and WebGL disabled. For self-hosted options, block all remote requests.
 
 ## Performance and recovery
 

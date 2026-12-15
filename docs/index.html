@@ -14,9 +14,9 @@
   <meta name="twitter:card" content="summary_large_image">
   <title>Profile Cards · MTSK Studio</title>
   <link rel="icon" href="mark.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="gallery.css?v=mercury-e82e60b">
-  <script id="mercuryScript" defer src="mercury.bundle.js?v=e82e60b"></script>
-  <script defer src="gallery.js?v=mercury-e82e60b"></script>
+  <link rel="stylesheet" href="gallery.css?v=mercury-5787fda">
+  <script id="mercuryScript" defer src="mercury.bundle.js?v=5787fda"></script>
+  <script defer src="gallery.js?v=mercury-5787fda"></script>
 </head>
 <body>
   <svg width="0" height="0" fill="none" aria-hidden="true" style="position:absolute"><defs>
@@ -122,7 +122,7 @@
           <button id="embed" type="button" aria-haspopup="dialog">&lt;/&gt; &nbsp;Copy embed</button>
         </div>
         <div class="export">
-          <p id="tip">Enter text or paste a logo, choose a metal, then select <strong>Copy embed</strong>. Hover, drag and double-tap are built in.</p>
+          <p id="tip">Enter text or paste a logo, choose a metal, then open <strong>Copy embed</strong> to customize motion, type, colors and more.</p>
           <div class="files">
             <button type="button" id="png"><svg aria-hidden="true"><use href="#download"/></svg>PNG <span>Transparent</span></button>
             <button type="button" id="jpg"><svg aria-hidden="true"><use href="#download"/></svg>JPEG <span>Full card</span></button>
@@ -131,6 +131,9 @@
         <div id="result" role="status"></div>
         <dialog id="embedDialog" aria-labelledby="dialogTitle" data-mercury-scope>
           <div class="row"><h2 id="dialogTitle">Embed Mercury</h2><button id="close" aria-label="Close" type="button">×</button></div>
+          <div class="studio">
+          <div class="studio-view">
+          <div class="row sample-heading"><span>Live preview</span><button type="button" id="playIntro">Replay intro</button></div>
           <div id="sample" aria-label="Interactive embed preview"></div>
           <fieldset>
             <legend>Appearance</legend>
@@ -142,6 +145,7 @@
               <select id="scatter" aria-describedby="scatterHint">
                 <option value="yes">Inside the card</option>
                 <option value="no">Across the section</option>
+                <option value="viewport">Full viewport</option>
               </select>
             </label>
             <label>Trigger
@@ -152,6 +156,71 @@
             </label>
           </div>
           <p id="scatterHint"></p>
+          <div class="delivery">
+            <label for="format">Format</label>
+            <select id="format" aria-describedby="embedHint">
+              <option value="tag">Simple HTML</option>
+              <option value="frame">Self-contained iframe</option>
+              <option value="local">Self-hosted JavaScript</option>
+              <option value="hosted">Self-hosted iframe</option>
+            </select>
+          </div>
+          <p id="embedHint" aria-live="polite"></p>
+          <button id="embedFile" type="button" hidden>Download HTML</button>
+          <textarea id="snippet" aria-label="HTML embed code" rows="4" readonly spellcheck="false" wrap="off" dir="ltr"></textarea>
+          <div class="row"><span id="feedback" role="status"></span>
+            <button type="button" id="copy" command="--copy" commandfor="snippet">Copy code</button>
+          </div>
+          </div>
+          <section id="customize" aria-label="Customize the preview">
+            <div class="row tune-head"><h3>Customize</h3><button type="button" id="resetAll">Reset settings</button></div>
+            <details open>
+              <summary>Interaction and motion</summary>
+              <div class="tune">
+                <label class="check"><input type="checkbox" id="interactive" checked> Pointer and touch</label>
+                <div id="presets" role="group" aria-label="Motion presets">
+                  <button type="button" data-motion="default">Default</button>
+                  <button type="button" data-motion="wide">Wide push</button>
+                  <button type="button" data-motion="burst">Big burst</button>
+                </div>
+                <div class="range-list" id="physics"></div>
+                <p>Radius sets the cursor’s reach. Push strength sets the force. Scatter strength affects the tap burst. Clear the radius to scale it with the card.</p>
+                <div class="pair">
+                  <label>Intro<select id="intro"><option value="none">None</option><option value="assemble">Assemble</option><option value="fade">Fade in</option></select></label>
+                  <label>Quality<select id="quality"><option value="auto">Automatic</option><option value="high">High</option><option value="low">Low power</option></select></label>
+                </div>
+              </div>
+            </details>
+            <details id="materials">
+              <summary>Metal and background</summary>
+              <div class="tune">
+                <div class="pair">
+                  <label>Finish<select id="finishChoice"><option>Silver</option><option>Gold</option><option>Rose copper</option></select></label>
+                  <label>Reflection<select id="reflection"><option value="low">Soft</option><option value="normal" selected>Normal</option><option value="high">High</option></select></label>
+                </div>
+                <div class="swatch"><label class="check"><input type="checkbox" id="tintEnabled"> Custom metal</label><input type="color" id="color" value="#8a60ed" aria-label="Metal color"></div>
+                <div class="swatch"><label class="check"><input type="checkbox" id="bgEnabled"> Custom background</label><input type="color" id="background" value="#101827" aria-label="Background color"></div>
+                <div class="pair">
+                  <label class="check"><input type="checkbox" id="droplets" checked> Droplets</label>
+                  <label class="check"><input type="checkbox" id="switch" checked> Metal switch</label>
+                </div>
+                <p>Background, droplets and the switch appear on full cards. A custom color overrides the preset finish and hides the switch.</p>
+              </div>
+            </details>
+            <details id="typeStyle">
+              <summary>Typography</summary>
+              <div class="tune">
+                <label>Card text <input id="designText" type="text" placeholder="MTSK" dir="auto" autocomplete="off" spellcheck="false" aria-describedby="letterCount"></label>
+                <p id="letterCount"></p>
+                <label>Font family<input id="font" type="text" maxlength="80" placeholder="Automatic" list="families" autocomplete="off"></label>
+                <datalist id="families"><option>Arial</option><option>Arial Black</option><option>Georgia</option><option>Verdana</option><option>Impact</option><option>Courier New</option><option>system-ui</option><option>monospace</option></datalist>
+                <div class="pair">
+                  <label>Weight<select id="weight"><option value="">Auto</option><option>100</option><option>200</option><option>300</option><option>400</option><option>500</option><option>600</option><option>700</option><option>800</option><option>900</option><option>1000</option></select></label>
+                  <label>Letter spacing<input type="number" id="spacing" min="-20" max="100" placeholder="Auto"></label>
+                </div>
+                <p>Use an installed font. Unavailable faces fall back to the system. Letter spacing is measured before fitting the text.</p>
+              </div>
+            </details>
           <details id="sizing">
             <summary>Size and layout</summary>
             <div class="placement">
@@ -190,20 +259,14 @@
             </div>
             <p id="sizeHint"></p>
           </details>
-          <div class="delivery">
-            <label for="format">Format</label>
-            <select id="format" aria-describedby="embedHint">
-              <option value="tag">Simple HTML</option>
-              <option value="frame">Self-contained iframe</option>
-              <option value="local">Self-hosted JavaScript</option>
-              <option value="hosted">Self-hosted iframe</option>
-            </select>
-          </div>
-          <p id="embedHint" aria-live="polite"></p>
-          <button id="embedFile" type="button" hidden>Download HTML</button>
-          <textarea id="snippet" aria-label="HTML embed code" rows="5" readonly spellcheck="false" wrap="off" dir="ltr"></textarea>
-          <div class="row"><span id="feedback" role="status"></span>
-            <button type="button" id="copy" command="--copy" commandfor="snippet">Copy code</button>
+            <details id="navigation">
+              <summary>Link</summary>
+              <div class="tune">
+                <label>Destination URL<input id="href" type="url" placeholder="https://example.com" autocomplete="off" spellcheck="false"></label>
+                <p id="linkHint">The arrow opens the link in a new tab. Turn off interaction to link the entire surface.</p>
+              </div>
+            </details>
+          </section>
           </div>
         </dialog>
       </section>
