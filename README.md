@@ -403,3 +403,10 @@ MTSK Studio developed the cards with OpenAI ChatGPT and Codex CLI. Astra generat
 - **Demo 4 · Paper Kyoto** bundles [Three.js](https://github.com/mrdoob/three.js) and its MIT license.
 
 See the [repository license](LICENSE) and [attribution notes](TECHNIQUES.md#attribution) before redistributing the code.
+
+## Repository layout
+
+- `Demo 1/` through `Demo 5/` contain the standalone HTML source cards. `Demo 2/index.html` is a local comparison page, not a sixth card.
+- `docs/` contains the GitHub Pages gallery, its assets, and the published card mirrors. Keep these paths aligned with the source collections because gallery routes and shared links depend on them.
+- Mercury source lives in `Demo 3/01-mercury-typography.html` and `tools/mercury-component.js`. Run `tools/build-mercury.mjs` to generate `mercury.js` and `docs/mercury.bundle.js`.
+- `AI-PROMPT.md` and `TECHNIQUES.md` contain the creation brief and implementation guide.
