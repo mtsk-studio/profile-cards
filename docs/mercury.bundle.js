@@ -341,7 +341,7 @@
         action: this.#replay ? 'replay-intro' : undefined,
         channel: 'dimensional', text: this.text, logo: image(this.logo),
         finish: Math.max(0, finishes.indexOf(this.finish)), placement:this.placement, options:this.options
-      }, location.origin === 'null' ? '*' : location.origin);
+      }, location.origin === 'null' || location.protocol === 'file:' ? '*' : location.origin);
       this.#replay = false;
     }
   }
