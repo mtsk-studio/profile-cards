@@ -228,10 +228,10 @@ At rest the renderer reuses the letter positions and updates just the moving sid
 
 1. Edit the source files above. Run `node tools/build-mercury.mjs` from the repository root. The build writes the root file and the gallery bundle. Run `node tools/build-mercury.mjs --check` to verify them and print the integrity digest.
 2. Commit the bundle and keep that commit reachable. Use its full Git commit ID for the jsDelivr URL. Confirm the served bytes match the bundle before updating the URL and integrity hash together in the README and gallery. Existing pinned snippets must stay unchanged.
-3. Run `python tools/test-mercury.py` with Python Playwright and its Chromium browser installed. It blocks external requests, checks independent instances and tests pointer and touch input with the normal renderer and the forced Canvas fallback. The test tools are not needed by visitors.
-4. Run `python tools/test-mercury-options.py` for settings, input limits, links, logos, intro playback and viewport scatter. Set the `BROWSER` environment variable to `firefox` or `webkit` to repeat that suite with another installed Playwright browser.
+3. Run local browser checks for direct `file://` and `localhost` use, WebGL 2 and Canvas 2D fallback, independent cards, special text and logos, transparency, pointer and touch input, link timing, resizing and reduced motion. Repeat in Chromium, Firefox or WebKit when available, and record any browser-specific skips.
+4. Verify settings, input limits, logo imports, intro playback, scatter boundaries and the editor on desktop and mobile layouts. Treat emulated mobile checks separately from physical-device checks.
 5. Verify the generated snippets in a second origin with Pages blocked. Test two independent cards, special characters, a logo, transparency, touch, pointer movement, double-tap, resize, and WebGL disabled. For self-hosted options, block all remote requests.
-6. Run `python tools/test-mercury-editor.py` for the dialog, repeated playback, reduced motion, keyboard and touch font selection, quality, links and background suspension. The test serves the gallery and a test destination locally through Playwright.
+6. Before publishing, inspect browser console and network errors, then confirm the deployed CDN bytes and SHA-384 digest match the generated component.
 
 ## Performance and recovery
 
