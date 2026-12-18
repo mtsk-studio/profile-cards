@@ -35,9 +35,10 @@ html[data-embed] body{grid-template:100% / 100%}
 #count{font:12px ui-monospace,monospace;position:absolute;right:10px;color:#b6bfcc;pointer-events:none}
 #edit{position:relative}
 #word{padding-right:60px}
-#visit{position:absolute;left:5px;bottom:5px;width:clamp(24px,7vw,38px);height:clamp(24px,7vw,38px);display:grid;place-items:center;color:white;background:#08090bbd;border:1px solid #fff5;border-radius:50%;font:18px system-ui;text-decoration:none;z-index:2}
-#visit{pointer-events:none}
+#visit{position:absolute;left:5px;bottom:5px;width:clamp(24px,7vw,38px);height:clamp(24px,7vw,38px);display:grid;place-items:center;color:white;background:#08090bbd;border:1px solid #fff5;border-radius:50%;font:18px system-ui;text-decoration:none;z-index:2;pointer-events:auto;opacity:.78;transition:opacity .2s,transform .2s}
+#visit:hover,#visit.link-ready{opacity:1;transform:scale(1.12)}
 #visit:focus-visible{outline:2px solid #80eed4;outline-offset:-3px}
+#linkStatus{position:absolute;left:48px;bottom:9px;max-width:min(70%,420px);padding:6px 9px;border:1px solid #ffffff30;border-radius:7px;background:#08090be8;color:#fff;font:12px/1.35 system-ui;z-index:2}
 </style>
 </head>
 <body>
@@ -45,7 +46,8 @@ html[data-embed] body{grid-template:100% / 100%}
 <noscript>Enable JavaScript for Mercury.</noscript>
 <canvas tabindex="0" aria-label="Mercury Typography. Drag through the word. Double-tap to scatter all the letters. Space pauses motion. R resets."></canvas>
 <button id="metal" aria-label="Silver. Switch to Gold"><i></i><output aria-live="polite">Silver</output></button>
-<a id="visit" target="_blank" rel="noopener noreferrer" hidden>↗</a>
+<a id="visit" target="_blank" rel="noopener noreferrer" aria-label="Open destination in a new tab" hidden>↗</a>
+<span id="linkStatus" role="status" aria-live="polite" hidden></span>
 </main>
 <label id="edit" hidden>Card text <input id="word" value="MTSK" placeholder="MTSK" dir="auto" spellcheck="false" autocomplete="off"><span id="count">4/24</span></label>
 <script>
@@ -258,13 +260,22 @@ let userPaused=false,settleAt=0,fieldReady=false
 function disturb(seconds=2){cachedCount=0;fieldReady=false;settleAt=max(settleAt,clock+seconds)}
 const params=new URLSearchParams(location.search)
 const saved=document.documentElement.dataset
+let lastInvalidColor=''
 // Parse author input without ever using it as markup, shader or CSS code.
 function readSettings(values){
  const number=(key,fallback,lo,hi)=>{
-  const value=values[key]
+  const camel=key.replace(/-([a-z])/g,(_,letter)=>letter.toUpperCase())
+  const value=values[key]??values[camel]
   return value==null||!String(value).trim()||!Number.isFinite(+value)?fallback:clamp(+value,lo,hi)
  }
- const hex=value=>/^#[0-9a-f]{6}$/i.test(value)?value:null
+ const hex=value=>{
+  if(value==null||String(value)===''){lastInvalidColor='';return null}
+  const raw=String(value).trim()
+  if(/^#[0-9a-f]{3}$/i.test(raw)){lastInvalidColor='';return '#'+[...raw.slice(1)].map(c=>c+c).join('').toLowerCase()}
+  if(/^#[0-9a-f]{6}$/i.test(raw)){lastInvalidColor='';return raw.toLowerCase()}
+  if(raw!==lastInvalidColor){console.warn('[Mercury] Invalid color "'+raw+'". Use #RGB or #RRGGBB; the preset finish will be used.');lastInvalidColor=raw}
+  return null
+ }
  const font=String(values.font||'').trim()
  let href=''
  try{
@@ -274,13 +285,15 @@ function readSettings(values){
  return {
   radius:number('radius',0,1,2000),strength:number('strength',1,0,20),
   scatter:number('scatter-strength',number('scatterStrength',1,.1,5),.1,5),
+  scatterStart:number('scatter-start',1,.1,1),scatterSteps:number('scatter-steps',5,1,12),
+  scatterReset:number('scatter-reset',1800,300,5000),linkDelay:number('link-delay',350,0,1500),
   recovery:number('recovery',2.26,.4,12),speed:number('speed',1,.1,4),
   color:hex(values.color),background:hex(values.background),
   font:/^[\p{L}\p{N} _-]{1,80}$/u.test(font)?font:'',
   weight:number('weight',0,100,1000),spacing:number('spacing',null,-20,100),
   reflection:values.reflection==='low'?.62:values.reflection==='high'?1.35:1,
   quality:['low','high'].includes(values.quality)?values.quality:'auto',
-  interactive:values.interactive!=='no',droplets:values.droplets!=='no',switch:values.switch!=='no',
+  interactive:values.interactive!=='no',droplets:values.droplets!=='no',switch:values.switch!=='no',scroll:values.scroll==='yes',
   intro:['none','fade','assemble'].includes(values.intro)?values.intro:(saved.embed?'none':'assemble'),href
  }
 }
@@ -298,18 +311,19 @@ function placement({layout,align,valign,padding}){
 let place=placement(saved)
 for(const key of ['text','finish','mode'])if(!params.has(key)&&key in saved)params.set(key,saved[key])
 let bare=params.get('mode')==='text'
-const visit=$('#visit')
+const visit=$('#visit'),linkStatus=$('#linkStatus')
 function applyStyle(){
  document.documentElement.classList.toggle('bare',bare)
  stage.style.background=!bare&&options.background?options.background:''
  dot.hidden=bare||!options.switch||!options.interactive||!!options.color
- cv.style.touchAction=options.interactive?'none':options.href?'manipulation':'auto'
+ cv.style.touchAction=options.interactive?(options.scroll?'pan-y':'none'):options.href?'manipulation':'auto'
  cv.style.cursor=options.interactive?'crosshair':options.href?'pointer':'default'
  cv.tabIndex=options.interactive?0:-1
  visit.hidden=!options.href
+ visit.classList.remove('link-ready');linkStatus.hidden=true
  if(options.href){
   visit.href=options.href
-  cv.title='Double-click or double-tap to open '+new URL(options.href).hostname
+  cv.title=(singleTap?'Tap to scatter; ':'Tap for a ripple; ')+(options.linkDelay===0?'double-tap to open ':'double-tap to scatter and open ')+new URL(options.href).hostname+(options.linkDelay===0?' immediately':' after a short delay')
   visit.setAttribute('aria-label','Open '+new URL(options.href).hostname+' in a new tab')
  }else{visit.removeAttribute('href');cv.removeAttribute('title')}
 }
@@ -429,8 +443,8 @@ let glyphMap=[1,1,0,0], detailScale=1, wideType=false, typesetAspect=0, typesetH
 let burst=null, burstStart=0, letterScale=1
 let spill=null
 function stopSpill(){spill?.close();spill=null}
-function surfaceData(hitX=0,hitY=0){
- return {letters,aspect:asp,metal:finish,color:options.color,reach:options.scatter,quality:options.quality,hitX,hitY}
+function surfaceData(hitX=0,hitY=0,reach=options.scatter){
+ return {letters,aspect:asp,metal:finish,color:options.color,reach,quality:options.quality,hitX,hitY}
 }
 function endBurst(){
  stopSpill()
@@ -543,13 +557,13 @@ function entrance(manual=false){
   if(!shown||suspended||document.hidden)fade.pause()
  }
 }
-function explode(intro=false,hitX=0,hitY=0){
+function explode(intro=false,hitX=0,hitY=0,scatterPower=options.scatter){
  assembling=intro
  disturb(3.4)
  if(!intro&&saved.embed){
-  if(burst?.replay(hitX,hitY)){burstStart=clock;return}
+  if(burst?.replay(hitX,hitY,scatterPower)){burstStart=clock;return}
   stopSpill()
-  const detail=surfaceData(hitX,hitY)
+  const detail=surfaceData(hitX,hitY,scatterPower)
   cv.dispatchEvent(new CustomEvent('mercury-burst',{detail}))
   endBurst()
   if(detail.surface){burst=detail.surface;burstStart=clock;return}
@@ -568,10 +582,10 @@ function explode(intro=false,hitX=0,hitY=0){
   const x=d.x-hitX,y=d.y-hitY
   const eddy=sin(7*d.a+4*d.h+wave)+.48*cos(11*d.h-5*d.a+wave)
   const angle=Math.atan2(y,x)+eddy+1.3*sin(d.phase+wave)
-  const impulse=unit*options.scatter*(1.45+4.5*d.seed)*(.84+.21*cos(eddy*3))
+  const impulse=unit*scatterPower*(1.45+4.5*d.seed)*(.84+.21*cos(eddy*3))
   d.vx=d.vx*.18+cos(angle)*impulse
-  d.vy=d.vy*.18+sin(angle)*impulse+.42*unit*options.scatter
-  d.gravity=unit*(1.3+1.8*(1-d.seed))*min(1,options.scatter)
+  d.vy=d.vy*.18+sin(angle)*impulse+.42*unit*scatterPower
+  d.gravity=unit*(1.3+1.8*(1-d.seed))*scatterPower
   d.time=clock+.38+.28*d.seed+.17*random()+.12*cos(eddy)
  }
 }
@@ -628,7 +642,7 @@ function sideDrops(){
 }
 
 let tintUntil=0,finish=0,tint=[.93,.965,1],labelTimer
-const colors=[[.93,.965,1],[1,.565,.123],[1,.405,.25]],metals=['Silver','Gold','Rose copper']
+const colors=[[.93,.965,1],[1,.565,.123],[1,.405,.25],rgbArray('#d9777f').map(c=>.015+.985*pow(c,2.1))],metals=['Silver','Gold','Rose copper','Rose gold']
 let metalColor,baseColor
 function palette(){
  metalColor=options.color?rgbArray(options.color).map(c=>.015+.985*pow(c,2.1)):null
@@ -636,12 +650,12 @@ function palette(){
  tint=(metalColor||colors[finish]).slice()
 }
 palette()
-dot.onclick=()=>{setMetal((finish+1)%3);report()}
+dot.onclick=()=>{setMetal((finish+1)%metals.length);report()}
 function setMetal(m){
  tintUntil=clock+.65
  finish=m
- dot.style.setProperty('--a',['#f5fbff','#ffed97','#ffd3ba'][finish]);dot.style.setProperty('--b',['#848b90','#bf7b16','#ca6848'][finish])
- dot.setAttribute('aria-label',metals[finish]+'. Switch to '+metals[(finish+1)%3])
+ dot.style.setProperty('--a',['#f5fbff','#ffed97','#ffd3ba','#ffe0e2'][finish]);dot.style.setProperty('--b',['#848b90','#bf7b16','#ca6848','#b75e68'][finish])
+ dot.setAttribute('aria-label',metals[finish]+'. Switch to '+metals[(finish+1)%metals.length])
  $('output').textContent=metals[finish];dot.classList.add('show')
  clearTimeout(labelTimer);labelTimer=setTimeout(()=>dot.classList.remove('show'),1200);wake()
 }
@@ -837,11 +851,44 @@ function play(){
  deadline=0;wake()
 }
 const pointers=new Set()
-let pressStart=null,previousTap=null
-function clearTaps(){pressStart=previousTap=null}
+let pressStart=null,previousTap=null,linkTimer=0,pendingLink=null,scatterTapCount=0,lastScatterTap=0,signalVisitClick=false
+function clearPendingLink(){if(linkTimer)clearTimeout(linkTimer);linkTimer=0;pendingLink=null}
+function clearTaps(resetScatter=true){
+ clearPendingLink();pressStart=previousTap=null
+ if(resetScatter){scatterTapCount=0;lastScatterTap=0}
+}
+function scatterEnergy(now){
+ if(now-lastScatterTap>options.scatterReset)scatterTapCount=0
+ scatterTapCount++;lastScatterTap=now
+ const progress=options.scatterSteps===1?1:min(1,(scatterTapCount-1)/(options.scatterSteps-1))
+ return options.scatter*(options.scatterStart+(1-options.scatterStart)*progress)
+}
+function openDelayedLink(){
+ linkTimer=0;pendingLink=null
+ if(!options.href)return
+ let popup=null
+ try{popup=window.open(options.href,'_blank')}catch{}
+ clearTaps()
+ if(popup){
+  try{popup.opener=null}catch{}
+  signalVisitClick=true
+  visit.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true,view:window}))
+  return
+ }
+ visit.classList.add('link-ready')
+ linkStatus.textContent='Your browser blocked the new tab. Select this ↗ link to open the destination.'
+ linkStatus.hidden=false
+ visit.focus({preventScroll:true})
+}
+visit.addEventListener('click',event=>{
+ clearTaps();visit.classList.remove('link-ready');linkStatus.hidden=true
+ if(signalVisitClick){event.preventDefault();signalVisitClick=false}
+})
 function describeInput(){
+ if(options.href)cv.title=(singleTap?'Tap to scatter; ':'Tap for a ripple; ')+(options.linkDelay===0?'double-tap to open ':'double-tap to scatter and open ')+new URL(options.href).hostname+(options.linkDelay===0?' immediately':' after a short delay')
+ else cv.removeAttribute('title')
  if(!options.interactive){cv.setAttribute('aria-label',logo?'Mercury logo':name);return}
- const gesture=options.href?(singleTap?'Tap to scatter.':'Tap for a ripple.')+' Double-tap to open the link':''
+ const gesture=options.href?(singleTap?'Tap to scatter. ':'Tap for a ripple. ')+(options.linkDelay===0?'Double-tap opens the link immediately.':'Double-tap to scatter and start the link delay; a nearby third tap cancels it.') :''
  const action=gesture?gesture+'. Press Enter':(singleTap?'Tap':'Double-tap')+' or press Enter'
  cv.setAttribute('aria-label','Mercury Typography, '+(logo?'custom logo':name)+'. Drag to move the metal. '+action+' to scatter. Space pauses motion. R resets.')
 }
@@ -887,7 +934,7 @@ if(!bare&&!saved.embed&&!saved.logo&&window===parent&&!params.has('text')){
  input.oncompositionend=()=>input.oninput({isComposing:false})
  input.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)input.blur()}
 }
-const chosen=['silver','gold','copper'].indexOf(params.get('finish'))
+const chosen=['silver','gold','copper','rose-gold'].indexOf(params.get('finish'))
 if(chosen>0){setMetal(chosen);palette();dot.classList.remove('show')}
 // On a section embed, one tap pushes a wider ring than a drag. Apply the
 // impulse once so a quick touch still registers between animation frames.
@@ -911,25 +958,42 @@ function finishTap(e){
  const start=pressStart
  pressStart=null
  const now=performance.now()
- if(e.type!=='pointerup'||now-start.time>=600||hypot(e.clientX-start.x,e.clientY-start.y)>12){
-  previousTap=null
-  return
- }
- const double=previousTap&&previousTap.type===e.pointerType&&now-previousTap.time<330&&
-    hypot(e.clientX-previousTap.x,e.clientY-previousTap.y)<25
- if(double&&options.href){
+ if(!start||e.type!=='pointerup'||now-start.time>=600||hypot(e.clientX-start.x,e.clientY-start.y)>12){
   clearTaps()
-  visit.click()
   return
  }
- previousTap={time:now,type:e.pointerType,x:e.clientX,y:e.clientY}
+ let cancelsPending=false
+ if(pendingLink){
+  if(now>=pendingLink.until){openDelayedLink();return}
+  if(hypot(e.clientX-pendingLink.x,e.clientY-pendingLink.y)<25){
+   clearPendingLink();previousTap=null;cancelsPending=true
+  }
+ }
+ const double=!cancelsPending&&previousTap&&previousTap.type===e.pointerType&&now-previousTap.time<330&&
+    hypot(e.clientX-previousTap.x,e.clientY-previousTap.y)<25
+ const energy=options.interactive?scatterEnergy(now):options.scatter
+ if(options.href){
+  if(double&&options.linkDelay===0){clearTaps();visit.click();return}
+  if(options.interactive){
+   if(singleTap||double)explode(false,start.mx,start.my,energy)
+   else ripple(start.mx,start.my)
+  }
+  if(double){
+   previousTap=null
+   pendingLink={x:e.clientX,y:e.clientY,until:now+options.linkDelay}
+   linkTimer=setTimeout(openDelayedLink,options.linkDelay)
+   return
+  }
+  previousTap={time:now,type:e.pointerType,x:e.clientX,y:e.clientY}
+  return
+ }
  if(!options.interactive)return
  if(singleTap||double){
-  if(!options.href)clearTaps()
-  explode(false,start.mx,start.my)
- }else if((options.href||sectionScatter||options.radius||options.strength!==1)&&!burst){
+  explode(false,start.mx,start.my,energy)
+ }else if((sectionScatter||options.radius||options.strength!==1)&&!burst){
   ripple(start.mx,start.my)
  }
+ previousTap={time:now,type:e.pointerType,x:e.clientX,y:e.clientY}
 }
 function track(e){
  const r=cv.getBoundingClientRect()
@@ -1080,7 +1144,7 @@ window.addEventListener('message',event=>{
   if(Object.keys(next).some(key=>next[key]!==place[key])){place=next;rebuild=true}
  }
  if(rebuild)makeText(false)
- if([0,1,2].includes(data.finish)&&finish!==data.finish){
+ if([0,1,2,3].includes(data.finish)&&finish!==data.finish){
   setMetal(data.finish)
   dot.classList.remove('show')
  }

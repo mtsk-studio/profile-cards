@@ -6,7 +6,7 @@
 
   const scene = /* BUNDLE_SCENE */ null;
   const nonce = document.currentScript?.nonce;
-  const finishes = ['silver', 'gold', 'copper'];
+  const finishes = ['silver', 'gold', 'copper', 'rose-gold'];
   const attr = value => String(value).replaceAll('&', '&amp;').replaceAll('"', '&quot;')
     .replaceAll('<', '&lt;').replaceAll('>', '&gt;');
   const image = value => typeof value === 'string' && value.length <= 4000000 &&
@@ -15,7 +15,8 @@
   const placement = ['layout','align','valign','padding'];
 
   const settings = ['color','font','weight','spacing','interactive','radius','strength',
-    'scatter-strength','recovery','speed','droplets','switch','background','reflection','intro','href','quality'];
+    'scatter-strength','scatter-start','scatter-steps','scatter-reset','link-delay','scroll',
+    'recovery','speed','droplets','switch','background','reflection','intro','href','quality'];
 
   // A frame cannot paint outside its own viewport. Only the component can
   // lend the scene a temporary, non-interactive surface in the host page.
@@ -50,7 +51,7 @@
     if (!g) return;
     const [light,mid,dark] = color ? ['#fff',color,'#12131a'] : [
       ['#f7fbff','#a5b4c8','#252934'], ['#fff7b7','#efa838','#673205'],
-      ['#ffebdc','#e58d6c','#62281c']
+      ['#ffebdc','#e58d6c','#62281c'], ['#fff0f0','#d9777f','#672831']
     ][metal];
     const shine = g.createLinearGradient(0,1,5,39);
     for (const [stop,color] of [[0,mid],[.22,light],[.45,mid],[.5,dark],[.65,dark],[.85,light],[1,mid]]) shine.addColorStop(stop,color);
@@ -101,9 +102,9 @@
     }).sort((a,b)=>a.depth-b.depth);
     // Launch from the glyph in CSS pixels, never from an ellipse scaled to
     // the page. Vary direction, depth and mass once, outside the render loop.
-    function launch(x,y) {
+    function launch(x,y,power=reach) {
       const wave=Math.random()*Math.PI*2;
-      const extent=Math.hypot(w,h)*.51*(reach<=1?reach**.8:1+.52*Math.log(reach));
+      const extent=Math.hypot(w,h)*.51*(power<=1?power**1.5:1+.52*Math.log(power));
       for(const d of points){
         const p=d.p;
         const outward=Math.atan2(y-p.h,p.a-x);
@@ -131,10 +132,10 @@
     return {
       close: () => layer.remove(),
       // Redirect a moving cloud on a second tap without flashing the title.
-      replay(x,y) {
+      replay(x,y,power=reach) {
         if (!layer.isConnected) return false;
         from = opacity;
-        launch(x,y);
+        launch(x,y,power);
         return true;
       },
       draw(t) {

@@ -3,7 +3,7 @@ from pathlib import Path
 from urllib.parse import urlparse, unquote
 import os
 
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import sync_playwright, TimeoutError as PlaywrightTimeoutError
 
 DOCS = Path(__file__).resolve().parents[1] / "docs"
 DESTINATION = "https://target.test/demo?x=1&y=2"
@@ -38,6 +38,30 @@ def check(browser, mobile):
     wait, read = sample.wait_for_function, sample.evaluate
     wait("typeof amount !== 'undefined' && amount>0")
     assert read("options.intro==='none'")
+    # The new interaction settings are visible and flow into the generated tag.
+    for key,value,attribute in [
+        ('scatter-start','0.3','scatter-start="0.3"'),
+        ('scatter-steps','7','scatter-steps="7"'),
+        ('scatter-reset','2400','scatter-reset="2400"'),
+        ('link-delay','0','link-delay="0"')]:
+        page.fill('#'+key,value)
+        wait('options.'+{'scatter-start':'scatterStart','scatter-steps':'scatterSteps',
+                         'scatter-reset':'scatterReset','link-delay':'linkDelay'}[key]+'==='+str(float(value) if '.' in value else int(value)))
+        assert attribute in page.input_value('#snippet')
+    page.check('#scroll')
+    wait("options.scroll && cv.style.touchAction==='pan-y'")
+    assert 'scroll="yes"' in page.input_value('#snippet')
+    page.uncheck('#scroll')
+    wait("!options.scroll && cv.style.touchAction==='none'")
+    for key,value in [('scatter-start','1'),('scatter-steps','5'),('scatter-reset','1800'),('link-delay','350')]:
+        page.fill('#'+key,value)
+    wait("options.scatterStart===1 && options.scatterSteps===5 && options.scatterReset===1800 && options.linkDelay===350")
+    click('#materials summary')
+    page.select_option('#finishChoice',label='Rose gold')
+    wait("finish===3")
+    assert 'finish="rose-gold"' in page.input_value('#snippet')
+    page.select_option('#finishChoice',label='Silver')
+    wait("finish===0")
     assert page.evaluate("""()=>['#copy','#close','#playIntro'].every(id=>{
       const box=document.querySelector(id).getBoundingClientRect()
       return box.top>=0 && box.bottom<=innerHeight && box.width>0
@@ -129,16 +153,22 @@ def check(browser, mobile):
     canvas = sample.locator("canvas")
 
     def open_link(keyboard=False):
-        with context.expect_page(timeout=8000) as popup:
-            if keyboard:
-                sample.locator('#visit').press('Enter')
-            elif mobile:
-                rect = canvas.bounding_box()
-                for _ in range(2):
-                    page.touchscreen.tap(rect['x']+rect['width']/2, rect['y']+rect['height']/2)
-            else:
-                canvas.dblclick()
-        target = popup.value
+        try:
+            with context.expect_page(timeout=3000) as popup:
+                if keyboard:
+                    sample.locator('#visit').press('Enter')
+                elif mobile:
+                    rect = canvas.bounding_box()
+                    for _ in range(2):
+                        page.touchscreen.tap(rect['x']+rect['width']/2, rect['y']+rect['height']/2)
+                else:
+                    canvas.dblclick()
+            target = popup.value
+        except PlaywrightTimeoutError:
+            sample.wait_for_function("!linkStatus.hidden && linkStatus.textContent.includes('blocked')")
+            with context.expect_page(timeout=3000) as popup:
+                sample.locator('#visit').click()
+            target = popup.value
         target.wait_for_url(DESTINATION)
         assert target.evaluate('window.opener===null')
         target.close()

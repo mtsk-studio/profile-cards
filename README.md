@@ -58,7 +58,7 @@ Use a browser with WebGL 2 for the full collection. Illustrated has a software f
 
 [Open Mercury Typography](https://mtsk-studio.github.io/profile-cards/#demo3) to turn text, emoji or a logo into liquid metal. Hover or drag to move the metal. Double-click or double-tap to scatter it. The editor and the `<mercury-card>` Web Component work with **Demo 3, card 01**.
 
-1. **Choose the artwork.** Enter up to 24 characters in **Card text**, paste an image or select **Use logo**. Pick Silver, Gold or Rose copper.
+1. **Choose the artwork.** Enter up to 24 characters in **Card text**, paste an image or select **Use logo**. Pick Silver, Gold, Rose copper or Rose gold.
 2. Select **Copy embed**. Choose **With card** for the full scene. For a transparent background, choose **Text only** or **Logo only**. Test the result in the live preview.
 3. **Choose a format** and select **Copy code**. For a self-hosted format, download the matching file from the same panel.
 
@@ -128,21 +128,21 @@ Under **Interaction and motion**, try **Wide push** and move between the T and S
 - **Across the section** (`box="no"`) uses the nearest ancestor marked `data-mercury-scope`. Without a marker, Mercury looks for a surrounding `header`, `section`, `article` or `dialog`, then falls back to the viewport.
 - **Full viewport** (`box="viewport"`) lets droplets spread across the visible page. Input still starts inside the card. The temporary drawing layer lets clicks through to the page underneath.
 
-**Link → Destination URL** accepts a full HTTP or HTTPS address. With a valid link, **Trigger** becomes **Single tap**. Pick **Ripple** or **Scatter**. The first tap always stays on the page. Dragging cancels the tap sequence.
+**Link → Destination URL** accepts a full HTTP or HTTPS address. With a valid link, **Trigger** becomes **Single tap**. Pick **Ripple** or **Scatter** for the first tap. A nearby second tap scatters the metal and starts the **Link delay** (350 ms by default). A nearby third tap before the delay ends cancels navigation and applies the configured single-tap reaction, starting a fresh sequence. Set **Link delay** to `0` to open immediately on the second tap. Dragging cancels a pending link. If the browser blocks a timer-opened tab, Mercury pulses the ↗ link and explains that it can be selected to continue. The separate link remains keyboard accessible; pressing Enter opens it immediately.
 
 | Destination | `trigger` | Single click or tap | Double-click or double-tap |
 | --- | --- | --- | --- |
 | None | `double` | Local reaction | Scatter |
 | None | `tap` | Scatter | Repeat the burst |
-| Set | `double` | Ripple | Open the link in a new tab |
-| Set | `tap` | Scatter | Open the link in a new tab |
+| Set | `double` | Ripple | Scatter, then open after the delay |
+| Set | `tap` | Scatter | Scatter, then open after the delay |
 
 ```html
 <mercury-card text="Portfolio" finish="gold" href="https://example.com/"
   trigger="double" intro="fade" quality="high"></mercury-card>
 ```
 
-With the interactive canvas focused, press **Enter** to scatter, **Space** to pause or resume and **R** to reset. To open a destination with the keyboard, focus the separate link and press **Enter**. With `interactive="no"`, pointer motion and scatter are disabled. A configured link still opens on a double-tap or double-click.
+With the interactive canvas focused, press **Enter** to scatter, **Space** to pause or resume and **R** to reset. To open a destination with the keyboard, focus the separate ↗ link and press **Enter**. With `interactive="no"`, pointer motion and scatter are disabled. A configured link still opens on a double-tap or double-click.
 
 </details>
 
@@ -203,12 +203,12 @@ To host the component yourself, save [mercury.js](mercury.js) next to your page.
 </script>
 ```
 
-Use `card.setAttribute('radius', '90')` to change the brush while the card is running. Use `card.removeAttribute('radius')` to restore automatic sizing.
+Use `card.setAttribute('radius', '90')` to change the brush while the card is running. Use `card.removeAttribute('radius')` to restore automatic sizing. A live metal color can be changed with `card.setAttribute('color', '#2fbf9b')`. Mercury accepts `#rgb` and `#rrggbb`; strong colors read most clearly, while pale colors look close to silver.
 
 </details>
 
 <details>
-<summary><strong>Attribute reference</strong> · All 27 settings for &lt;mercury-card&gt;</summary>
+<summary><strong>Attribute reference</strong> · All 32 settings for &lt;mercury-card&gt;</summary>
 
 Omit an attribute to use its default. Use `yes` or `no` for switches. The component limits numeric settings to the ranges below. Set width, height and aspect ratio with CSS.
 
@@ -217,8 +217,8 @@ Omit an attribute to use its default. Use `yes` or `no` for switches. The compon
 | `text` | Up to 24 characters, including emoji. Defaults to `MTSK`. Browsers with `Intl.Segmenter` count grapheme clusters. |
 | `logo` | Base64 PNG data URL from the editor. Takes precedence over `text`. Remove it to restore lettering. |
 | `mode` | `card` (default) for the full scene or `text` for transparent lettering or a logo. |
-| `finish` | `silver` (default), `gold` or `copper` (Rose copper). |
-| `color` | Six-digit hex such as `#8a60ed`. Overrides the preset metal and hides the switch. |
+| `finish` | `silver` (default), `gold`, `copper` (Rose copper) or `rose-gold`. Rose gold matches `#d9777f`. |
+| `color` | `#rgb` or `#rrggbb`, such as `#8a60ed`. Overrides the preset metal and hides the switch. Strong colors show best; pale shades look close to silver. An invalid value prints a warning and uses the preset finish. |
 | `background` | Six-digit hex such as `#101827`. Omit for studio lighting. Card mode only. |
 | `reflection` | `low` (Soft), `normal` (default) or `high`. |
 | `droplets` | `yes` (default) or `no` for side droplets in card mode. |
@@ -240,9 +240,14 @@ Omit an attribute to use its default. Use `yes` or `no` for switches. The compon
 | `radius` | 1–2000 CSS pixels. Scales with the card when omitted. |
 | `strength` | 0–20, default 1. Sets the local push. Zero still allows tap scatter. |
 | `scatter-strength` | 0.1–5, default 1. Sets burst energy independently of the pointer. |
+| `scatter-start` | 0.1–1, default 1. Sets the first burst in a repeated-tap chain. Later bursts grow toward full strength. |
+| `scatter-steps` | 1–12, default 5. Number of taps needed to reach full scatter strength. A value of 1 uses full strength immediately. |
+| `scatter-reset` | 300–5000 ms, default 1800. Idle time before the tap chain restarts. |
 | `box` | `yes` (default) for the card, `no` for the section or `viewport` for the visible page. |
 | `trigger` | `double` (default) or `tap` to scatter. With a destination, these select a single-tap ripple or scatter respectively. |
-| `href` | Full HTTP or HTTPS URL without credentials. Reserves double-click and double-tap for navigation. |
+| `href` | Full HTTP or HTTPS URL without credentials. A nearby second tap starts delayed navigation; a third within the delay cancels it. |
+| `link-delay` | 0–1500 ms, default 350. Delay after the second tap before opening `href`. `0` preserves immediate opening. |
+| `scroll` | `no` (default) or `yes`. `yes` sets `touch-action: pan-y`, allowing vertical page scrolling while horizontal drags still move the metal. Vertical touch movement no longer manipulates Mercury. |
 | `recovery` | 0.4–12 seconds, default 2.26. Sets return timing at normal speed. Local motion settles gradually. |
 | `speed` | 0.1–4, default 1. Multiplies playback speed, including intros and recovery. |
 | `intro` | `none` (embed default), `assemble` or `fade`. |

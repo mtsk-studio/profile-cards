@@ -65,7 +65,7 @@ const word = $('#word'), editor = $('#editor'), snippet = $('#snippet');
 const dialog = $('#embedDialog'), statusText = $('#feedback');
 const segmenter = typeof Intl.Segmenter === 'function' ? new Intl.Segmenter(undefined,{granularity:'grapheme'}) : null;
 let label = 'MTSK', logo = '', typingTimer, feedbackTimer, lastMessage = '', revision = 0;
-const metals = ['silver','gold','copper'];
+const metals = ['silver','gold','copper','rose-gold'];
 const escapeAttr = s => s.replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;').replaceAll('>','&gt;');
 // Commit and digest are a pair. The public snippet never follows main or the gallery URL.
 const mercuryURL = 'https://cdn.jsdelivr.net/gh/mtsk-studio/profile-cards@4be17cf5808634d5694e7cc46a4d141884ba02da/mercury.js';
@@ -232,10 +232,14 @@ const meters = [
   ['radius','Radius (px)',1,2000,1,0],
   ['strength','Push strength',0,20,.1,1],
   ['scatter-strength','Scatter strength',.1,5,.1,1],
+  ['scatter-start','Starting scatter',.1,1,.05,1],
+  ['scatter-steps','Scatter steps',1,12,1,5],
+  ['scatter-reset','Scatter reset (ms)',300,5000,50,1800],
+  ['link-delay','Link delay (ms)',0,1500,50,350],
   ['recovery','Recovery (s)',.4,12,.01,2.26],
   ['speed','Speed',.1,4,.1,1]
 ];
-const controls = ['color','background','font','weight','spacing','interactive','droplets','switch',
+const controls = ['color','background','font','weight','spacing','interactive','droplets','switch','scroll',
   'intro','quality','reflection','href',...meters.map(m=>m[0])];
 for (const [key,title,min,max,step,initial] of meters) {
   const row = document.createElement('div');
@@ -279,10 +283,11 @@ $('#presets').onclick=event=>{
   const preset=event.target.dataset.motion;
   if(!preset)return;
   $('#interactive').checked=true;
-  const settings={wide:[90,4,1,2.26,1],burst:[140,7,2,3,1]}[preset];
+  const settings={wide:{radius:90,strength:4,'scatter-strength':1,recovery:2.26,speed:1},
+    burst:{radius:140,strength:7,'scatter-strength':2,recovery:3,speed:1}}[preset];
   meters.forEach(([key],i)=>{
     const input=$('#'+key);
-    input.value=settings?settings[i]:input.defaultValue;
+    input.value=settings?.[key]??input.defaultValue;
     input.oninput();
   });
   if(!$('#scatter').disabled)$('#scatter').value=settings?'viewport':'yes';
@@ -299,6 +304,7 @@ function advancedOptions() {
   if ($('#tintEnabled').checked) values.color=$('#color').value;
   if ($('#bgEnabled').checked) values.background=$('#background').value;
   for(const key of ['interactive','droplets','switch']) if(!$('#'+key).checked)values[key]='no';
+  if($('#scroll').checked)values.scroll='yes';
   for(const key of ['intro','reflection','quality']){
     const option=$('#'+key);
     if(option.value!==({intro:'none',reflection:'normal',quality:'auto'})[key])values[key]=option.value;
@@ -319,7 +325,8 @@ function advancedOptions() {
   const invalid=!!link&&!values.href;
   $('#linkHint').classList.toggle('invalid',invalid);
   $('#linkHint').textContent=invalid?'Enter a full http:// or https:// address without credentials. This link will be omitted.':
-    'Double-tap or double-click to open the link. A single tap stays on the card. Keyboard users can focus the link and press Enter.';
+    Number($('#link-delay').value||350)===0?'With a destination, the second tap opens the link immediately. Keyboard users can focus the ↗ link and press Enter.':
+    'With a destination, the second tap scatters and starts the link delay. A nearby third tap within the delay cancels it and applies the selected single-tap reaction. Keyboard users can focus the ↗ link and press Enter.';
   return values;
 }
 function layoutOptions() {
@@ -461,6 +468,7 @@ function updateEmbed(onlyLayout = false) {
   const options=embedOptions();
   const single = options.trigger === 'tap';
   const linked=!!options.href;
+  const immediateLink=Number($('#link-delay').value||350)===0;
   const trigger=$('#trigger');
   $('#triggerLabel').textContent=linked?'Single tap':'Trigger';
   trigger.options[0].textContent=linked?'Ripple':'Double tap';
@@ -473,7 +481,7 @@ function updateEmbed(onlyLayout = false) {
       ' Use data-mercury-scope to choose the area on your site.' : '';
   $('#scatterHint').textContent = !$('#interactive').checked ?
     (linked?'Motion controls are off. Double-tap to open the link.':'Interaction is off. The card still renders and plays your selected intro.') :
-    (linked?'Tap once to '+(single?'scatter the metal':'make a ripple')+'. Double-tap to open the link.':gesture+' to scatter the metal.') + tip;
+    (linked?(single?'Tap to scatter. ':'Tap for a ripple. ')+(immediateLink?'Double-tap to open the link immediately.':'Double-tap to scatter and start the link delay; a nearby third tap cancels it.'):' '+gesture+' to scatter the metal.') + tip;
   previewEmbed(options);
   const {mode,finish:metal,text,logo:artwork,...attributes} = options;
   const fill = shape.value === 'fill';
@@ -700,7 +708,8 @@ function applyStage(){
   if(!card)return;
   const options=embedOptions();
   configure(card,options);
-  $('#hint').textContent=options.href?(options.interactive==='no'?'':(options.trigger==='tap'?'Tap to scatter. ':'Tap for a ripple. '))+'Double-tap or double-click to open the link.':
+  const immediateLink=Number($('#link-delay').value||350)===0;
+  $('#hint').textContent=options.href?(options.interactive==='no'?'':(options.trigger==='tap'?'Tap to scatter. ':'Tap for a ripple. '))+(immediateLink?'Double-tap to open the link immediately.':'Double-tap to scatter and open the link after a short pause. A nearby third tap cancels it.'):
     options.interactive==='no'?'Pointer interaction is off. Customize it in Copy embed.':
     (options.trigger==='tap'?'Tap or click':'Double-tap or double-click')+' to scatter. Drag to move the metal.';
   const limit=maxWidth();
