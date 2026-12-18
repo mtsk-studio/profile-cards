@@ -68,8 +68,8 @@ let label = 'MTSK', logo = '', typingTimer, feedbackTimer, lastMessage = '', rev
 const metals = ['silver','gold','copper','rose-gold'];
 const escapeAttr = s => s.replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;').replaceAll('>','&gt;');
 // Commit and digest are a pair. The public snippet never follows main or the gallery URL.
-const mercuryURL = 'https://cdn.jsdelivr.net/gh/mtsk-studio/profile-cards@4be17cf5808634d5694e7cc46a4d141884ba02da/mercury.js';
-const mercuryIntegrity = 'sha384-M+ML/eP6nFzSUS7qPKEqOIfLjHPEhBbq8x+WaxH4Xw0o7itXtVLMhyMAi3CESN1Z';
+const mercuryURL = 'https://cdn.jsdelivr.net/gh/mtsk-studio/profile-cards@555571fc38006f3ec80658a49d9fc199617293cd/mercury.js';
+const mercuryIntegrity = 'sha384-KlPENrtQVDiuSAxLF5BBTJnqlpVqd3x0bmy592ee4k5ul5JSBf3ms5smd0aJwEfE';
 const shape = $('#shape'), sample = $('#sample');
 // Suggestions work offline. Never request access to the visitor's font list.
 const fontInput=$('#font'), familyList=$('#families'), fontToggle=$('#fontToggle');

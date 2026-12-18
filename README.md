@@ -67,8 +67,8 @@ Use a browser with WebGL 2 for the full collection. Illustrated has a software f
 Paste this HTML into a page that allows scripts and frames. Change `text` to your own name. Load the script once per page, even if you add several cards.
 
 ```html
-<script defer src="https://cdn.jsdelivr.net/gh/mtsk-studio/profile-cards@4be17cf5808634d5694e7cc46a4d141884ba02da/mercury.js"
-  integrity="sha384-M+ML/eP6nFzSUS7qPKEqOIfLjHPEhBbq8x+WaxH4Xw0o7itXtVLMhyMAi3CESN1Z"
+<script defer src="https://cdn.jsdelivr.net/gh/mtsk-studio/profile-cards@555571fc38006f3ec80658a49d9fc199617293cd/mercury.js"
+  integrity="sha384-KlPENrtQVDiuSAxLF5BBTJnqlpVqd3x0bmy592ee4k5ul5JSBf3ms5smd0aJwEfE"
   crossorigin="anonymous"></script>
 
 <mercury-card text="MTSK Studio" finish="silver" mode="text"
@@ -87,7 +87,7 @@ This example gives you smooth silver lettering with a transparent background. Th
 | **Self-contained iframe** | Paste the entire snippet. It includes the artwork and code. Your site must allow `srcdoc` and scripts. | Card only |
 | **Self-hosted iframe** | Download `mercury-typography.html` and point the iframe’s `src` to it. | Card only |
 
-Mercury uses built-in browser APIs and requires no third-party libraries. The CDN example loads [a fixed version of mercury.js](https://github.com/mtsk-studio/profile-cards/blob/4be17cf5808634d5694e7cc46a4d141884ba02da/mercury.js) independently of GitHub Pages. To upgrade, copy a fresh snippet, replacing the script URL and integrity hash together. For self-hosted embeds, replace the downloaded file. See [hosting and build notes](TECHNIQUES.md#mercury-distribution).
+Mercury uses built-in browser APIs and requires no third-party libraries. The CDN example loads [a fixed version of mercury.js](https://github.com/mtsk-studio/profile-cards/blob/555571fc38006f3ec80658a49d9fc199617293cd/mercury.js) independently of GitHub Pages. To upgrade, copy a fresh snippet, replacing the script URL and integrity hash together. For self-hosted embeds, replace the downloaded file. See [hosting and build notes](TECHNIQUES.md#mercury-distribution).
 
 ### Mercury settings and examples
 
