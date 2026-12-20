@@ -68,8 +68,8 @@ let label = 'MTSK', logo = '', typingTimer, feedbackTimer, lastMessage = '', rev
 const metals = ['silver','gold','copper','rose-gold'];
 const escapeAttr = s => s.replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;').replaceAll('>','&gt;');
 // Commit and digest are a pair. The public snippet never follows main or the gallery URL.
-const mercuryURL = 'https://cdn.jsdelivr.net/gh/mtsk-studio/profile-cards@555571fc38006f3ec80658a49d9fc199617293cd/mercury.js';
-const mercuryIntegrity = 'sha384-KlPENrtQVDiuSAxLF5BBTJnqlpVqd3x0bmy592ee4k5ul5JSBf3ms5smd0aJwEfE';
+const mercuryURL = 'https://cdn.jsdelivr.net/gh/mtsk-studio/profile-cards@970378af0f40be553e0575c99386b6c5cc79748e/mercury.js';
+const mercuryIntegrity = 'sha384-Dk+PWEZ8DaZRP4xXFcp3K0pd+UiWp7vVxFoJjqjhuT/nX6JWvGt1lOofBPkhfO/E';
 const shape = $('#shape'), sample = $('#sample');
 // Suggestions work offline. Never request access to the visitor's font list.
 const fontInput=$('#font'), familyList=$('#families'), fontToggle=$('#fontToggle');
@@ -731,7 +731,7 @@ window.addEventListener('message', event => {
   if (!frame || event.source !== frame.contentWindow || event.origin !== location.origin || event.data?.channel !== 'card') return;
   const data = event.data;
   if ('blob' in data) { receiveImage(data); return; }
-  if ([0,1,2].includes(data.finish) && finish !== data.finish) {
+  if (Number.isInteger(data.finish) && metals[data.finish] && finish !== data.finish) {
     finish = data.finish;
     updateEmbed();
   }

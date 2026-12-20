@@ -67,8 +67,8 @@ Use a browser with WebGL 2 for the full collection. Illustrated has a software f
 Paste this HTML into a page that allows scripts and frames. Change `text` to your own name. Load the script once per page, even if you add several cards.
 
 ```html
-<script defer src="https://cdn.jsdelivr.net/gh/mtsk-studio/profile-cards@555571fc38006f3ec80658a49d9fc199617293cd/mercury.js"
-  integrity="sha384-KlPENrtQVDiuSAxLF5BBTJnqlpVqd3x0bmy592ee4k5ul5JSBf3ms5smd0aJwEfE"
+<script defer src="https://cdn.jsdelivr.net/gh/mtsk-studio/profile-cards@970378af0f40be553e0575c99386b6c5cc79748e/mercury.js"
+  integrity="sha384-Dk+PWEZ8DaZRP4xXFcp3K0pd+UiWp7vVxFoJjqjhuT/nX6JWvGt1lOofBPkhfO/E"
   crossorigin="anonymous"></script>
 
 <mercury-card text="MTSK Studio" finish="silver" mode="text"
@@ -87,7 +87,7 @@ This example gives you smooth silver lettering with a transparent background. Th
 | **Self-contained iframe** | Paste the entire snippet. It includes the artwork and code. Your site must allow `srcdoc` and scripts. | Card only |
 | **Self-hosted iframe** | Download `mercury-typography.html` and point the iframe’s `src` to it. | Card only |
 
-Mercury uses built-in browser APIs and requires no third-party libraries. The CDN example loads [a fixed version of mercury.js](https://github.com/mtsk-studio/profile-cards/blob/555571fc38006f3ec80658a49d9fc199617293cd/mercury.js) independently of GitHub Pages. To upgrade, copy a fresh snippet, replacing the script URL and integrity hash together. For self-hosted embeds, replace the downloaded file. See [hosting and build notes](TECHNIQUES.md#mercury-distribution).
+Mercury uses built-in browser APIs and requires no third-party libraries. The CDN example loads [a fixed version of mercury.js](https://github.com/mtsk-studio/profile-cards/blob/970378af0f40be553e0575c99386b6c5cc79748e/mercury.js) independently of GitHub Pages. To upgrade, copy a fresh snippet, replacing the script URL and integrity hash together. For self-hosted embeds, replace the downloaded file. See [hosting and build notes](TECHNIQUES.md#mercury-distribution).
 
 ### Mercury settings and examples
 
@@ -115,6 +115,14 @@ Load the [Mercury script](#add-mercury-to-a-website) once before trying the exam
 <summary><strong>Interaction</strong> · Hover, touch, scatter boundaries and links</summary>
 
 Under **Interaction and motion**, try **Wide push** and move between the T and S in MTSK. Increase **Radius** to reach both letters. Increase **Push strength** to move the same droplets farther. **Scatter strength** controls the burst separately. Droplets launch from the tap point with different speeds and return in stages.
+
+To make each tap stronger, choose **Single tap**, set **Starting scatter** to `0.3` and **Scatter steps** to `5`. The first tap uses 30% of the selected strength and the fifth reaches full strength. Pause for longer than **Scatter reset** (1.8 seconds by default) to start over. On a scrolling page, enable **Allow vertical page scrolling on touch** so visitors can swipe up or down over the card.
+
+```html
+<mercury-card text="NOVA" finish="rose-gold" trigger="tap"
+  scatter-start="0.3" scatter-steps="5" scatter-reset="1800"
+  scroll="yes"></mercury-card>
+```
 
 | Preset | Radius | Push strength | Scatter strength | Recovery |
 | --- | --- | --- | --- | --- |
@@ -408,5 +416,5 @@ See the [repository license](LICENSE) and [attribution notes](TECHNIQUES.md#attr
 
 - `Demo 1/` through `Demo 5/` contain the standalone HTML source cards. `Demo 2/index.html` is a local comparison page, not a sixth card.
 - `docs/` contains the GitHub Pages gallery, its assets, and the published card mirrors. Keep these paths aligned with the source collections because gallery routes and shared links depend on them.
-- Mercury source lives in `Demo 3/01-mercury-typography.html` and `tools/mercury-component.js`. Run `tools/build-mercury.mjs` to generate `mercury.js` and `docs/mercury.bundle.js`.
+- Mercury source lives in [the Typography scene](Demo%203/01-mercury-typography.html) and [the Web Component](tools/mercury-component.js). Run `node tools/build-mercury.mjs` from the repository root to generate [mercury.js](mercury.js) for embeds and [docs/mercury.bundle.js](docs/mercury.bundle.js) for the gallery.
 - `AI-PROMPT.md` and `TECHNIQUES.md` contain the creation brief and implementation guide.
