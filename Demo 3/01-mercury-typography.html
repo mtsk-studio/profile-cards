@@ -1158,7 +1158,8 @@ window.addEventListener('message',event=>{
  }
  // about:srcdoc inherits its parent's security origin, but its URL origin is null.
  if(data.action==='capture'&&window.origin!=='null'&&event.origin===window.origin&&['image/png','image/jpeg'].includes(data.type)){
-  const reply=blob=>parent.postMessage({channel:'card',id:data.id,blob},event.origin)
+  // Avoid a tail call here. WebKit can otherwise report the parent as the sender.
+  const reply=blob=>{parent.postMessage({channel:'card',id:data.id,blob},event.origin)}
   artworkReady.then(()=>capture(data.type)).then(reply,()=>reply(null))
  }
  if(data.action==='restart')restart()
