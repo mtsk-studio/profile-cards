@@ -68,8 +68,8 @@ let label = 'MTSK', logo = '', typingTimer, feedbackTimer, lastMessage = '', rev
 const metals = ['silver','gold','copper','rose-gold'];
 const escapeAttr = s => s.replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;').replaceAll('>','&gt;');
 // Commit and digest are a pair. The public snippet never follows main or the gallery URL.
-const mercuryURL = 'https://cdn.jsdelivr.net/gh/mtsk-studio/profile-cards@970378af0f40be553e0575c99386b6c5cc79748e/mercury.js';
-const mercuryIntegrity = 'sha384-Dk+PWEZ8DaZRP4xXFcp3K0pd+UiWp7vVxFoJjqjhuT/nX6JWvGt1lOofBPkhfO/E';
+const mercuryURL = 'https://cdn.jsdelivr.net/gh/mtsk-studio/profile-cards@3175e7a3f4861b9123e96c7e9266cbe68e2b1e11/mercury.js';
+const mercuryIntegrity = 'sha384-kweYMB/2RyGwp6033kw6XqMOCsQbjp4Ye0pYaJ9KVwACO/z8aYmQpd1oSiyyOFcE';
 const shape = $('#shape'), sample = $('#sample');
 // Suggestions work offline. Never request access to the visitor's font list.
 const fontInput=$('#font'), familyList=$('#families'), fontToggle=$('#fontToggle');
@@ -283,14 +283,18 @@ $('#presets').onclick=event=>{
   const preset=event.target.dataset.motion;
   if(!preset)return;
   $('#interactive').checked=true;
-  const settings={wide:{radius:90,strength:4,'scatter-strength':1,recovery:2.26,speed:1},
-    burst:{radius:140,strength:7,'scatter-strength':2,recovery:3,speed:1}}[preset];
-  meters.forEach(([key],i)=>{
+  // Presets only own the four controls in the motion table.
+  const settings={
+    default:{radius:'',strength:1,'scatter-strength':1,recovery:2.26},
+    wide:{radius:90,strength:4,'scatter-strength':1,recovery:2.26},
+    burst:{radius:140,strength:7,'scatter-strength':2,recovery:3}
+  }[preset];
+  for(const [key,value] of Object.entries(settings)){
     const input=$('#'+key);
-    input.value=settings?.[key]??input.defaultValue;
+    input.value=value;
     input.oninput();
-  });
-  if(!$('#scatter').disabled)$('#scatter').value=settings?'viewport':'yes';
+  }
+  if(!$('#scatter').disabled)$('#scatter').value=preset==='default'?'yes':'viewport';
   updateEmbed(true);
 };
 function advancedOptions() {
@@ -356,8 +360,8 @@ function previewEmbed(options) {
   position.disabled = !maxWidth();
   $('#layout').disabled = !!logo;
   $('#sizeHint').textContent = fill
-    ? 'Give the parent a height on your site. This preview uses a banner as an example.'
-    : 'Set a max width to position the card inside a wider section. Padding uses the shorter side.';
+    ? 'Give the parent a height on your site. Standalone files use the window height. This preview shows a banner.'
+    : 'Set a max width to position the card. Standalone files keep this shape and shrink to fit the window. Padding uses the shorter side.';
   const card = sample.firstElementChild || document.createElement('mercury-card');
   configure(card,options);
   describeFont(options.font);
@@ -440,7 +444,16 @@ function mercuryPreview() {
   return previewURL;
 }
 function cardHTML() {
-  return portableHTML();
+  // Embedded frames get their size from the host. A standalone file must
+  // carry that layout itself, including when opened directly from disk.
+  const limit=maxWidth();
+  const align=limit?['start','center','end'][position.selectedIndex]:'center';
+  const ratio=Number(shape.value);
+  const size=ratio
+    ? `width:min(100%,${ratio*100}vh);width:min(100%,${ratio*100}dvh);height:auto;aspect-ratio:${ratio}`
+    : 'width:100%;height:100%';
+  const style=`<style>html[data-embed] main{justify-self:${align};max-width:${limit?limit+'px':'100%'};${size}}</style>`;
+  return portableHTML().replace('</head>',style+'</head>');
 }
 function clearStandalone() {
   if (standaloneURL) URL.revokeObjectURL(standaloneURL);
@@ -667,7 +680,8 @@ function receiveImage(data) {
 $('#save').addEventListener('click', e => {
   if (editor.hidden) return;
   const options=embedOptions();
-  if(!logo && label==='MTSK' && !finish && options.mode==='card' && options.trigger==='double' &&
+  if(!logo && label==='MTSK' && !finish && !maxWidth() && shape.value==='3.5' &&
+    options.mode==='card' && options.trigger==='double' &&
     (!options.box||options.box==='yes') && Object.keys(options).every(k=>['text','finish','logo','mode','trigger','box'].includes(k))) return;
   e.preventDefault();
   downloadBlob(htmlFile(cardHTML()), 'mercury-typography.html');

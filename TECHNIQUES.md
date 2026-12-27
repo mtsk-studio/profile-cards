@@ -217,6 +217,12 @@ The preview and gallery use the same component as the public embed. For a hosted
 
 At rest the renderer reuses the letter positions and updates just the moving side beads. With no decorative beads it can also reuse the entire density field. During editing, the gallery suspends the obscured card and header. On High, the shader reads the antialiased glyph mask for coverage and bevels where particles have settled. Loose drops keep their own shapes. Canvas 2D clips settled metal to the same outline and caches the painted layer.
 
+For transparent text and PNG captures, a WebGL scissor rectangle excludes empty pixels outside the moving particle bounds. Its margin covers filtering and shader derivatives. The renderer clears the full surface before each clipped draw. After a slow frame, it checks completion with a nonblocking WebGL fence and gives input events time to run. Resolution limits, particle counts and material shaders stay the same.
+
+Tap recognition uses input timestamps. After a slow WebGL frame, touch bursts without a destination can use a 500 ms double-tap window. Links retain the 330 ms window. The separate cancellation delay starts when the pending navigation is scheduled.
+
+For **Open standalone** and customized **Download card** files, the gallery adds sizing rules to the document. For iframe embeds, the host element owns the dimensions and the document fills that frame.
+
 **Host requirements**
 
 - Allow the script source and scripted frames. The component uses inline styles and script inside `srcdoc` and propagates a nonce supplied on its script tag. For strict policies, serve the exported HTML from an allowed origin with an appropriate policy. Logo data needs permission for PNG data URLs.
@@ -229,7 +235,7 @@ At rest the renderer reuses the letter positions and updates just the moving sid
 1. Edit the source files above. Run `node tools/build-mercury.mjs` from the repository root. The build writes the root file and the gallery bundle. Run `node tools/build-mercury.mjs --check` to verify them and print the integrity digest.
 2. Commit the bundle and keep that commit reachable. Use its full Git commit ID for the jsDelivr URL. Confirm the served bytes match the bundle before updating the URL and integrity hash together in the README and gallery. Existing pinned snippets must stay unchanged.
 3. Run local browser checks for direct `file://` and `localhost` use, WebGL 2 and Canvas 2D fallback, independent cards, special text and logos, transparency, pointer and touch input, link timing, resizing and reduced motion. Repeat in Chromium, Firefox or WebKit when available, and record any browser-specific skips.
-4. Verify settings, input limits, logo imports, intro playback, scatter boundaries and the editor on desktop and mobile layouts. Treat emulated mobile checks separately from physical-device checks.
+4. Verify settings, input limits, logo imports, intro playback, scatter boundaries and the editor on desktop and mobile layouts. Switch motion presets with custom link and tap timing. Reopen a downloaded square at wide and narrow viewport sizes and compare it with the embed. Treat emulated mobile checks separately from physical-device checks.
 5. Verify the generated snippets in a second origin with Pages blocked. Test two independent cards, special characters, a logo, transparency, touch, pointer movement, double-tap, resize, and WebGL disabled. For self-hosted options, block all remote requests.
 6. Before publishing, inspect browser console and network errors, then confirm the deployed CDN bytes and SHA-384 digest match the generated component.
 

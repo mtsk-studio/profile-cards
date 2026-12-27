@@ -67,8 +67,8 @@ Use a browser with WebGL 2 for the full collection. Illustrated has a software f
 Paste this HTML into a page that allows scripts and frames. Change `text` to your own name. Load the script once per page, even if you add several cards.
 
 ```html
-<script defer src="https://cdn.jsdelivr.net/gh/mtsk-studio/profile-cards@970378af0f40be553e0575c99386b6c5cc79748e/mercury.js"
-  integrity="sha384-Dk+PWEZ8DaZRP4xXFcp3K0pd+UiWp7vVxFoJjqjhuT/nX6JWvGt1lOofBPkhfO/E"
+<script defer src="https://cdn.jsdelivr.net/gh/mtsk-studio/profile-cards@3175e7a3f4861b9123e96c7e9266cbe68e2b1e11/mercury.js"
+  integrity="sha384-kweYMB/2RyGwp6033kw6XqMOCsQbjp4Ye0pYaJ9KVwACO/z8aYmQpd1oSiyyOFcE"
   crossorigin="anonymous"></script>
 
 <mercury-card text="MTSK Studio" finish="silver" mode="text"
@@ -87,7 +87,7 @@ This example gives you smooth silver lettering with a transparent background. Th
 | **Self-contained iframe** | Paste the entire snippet. It includes the artwork and code. Your site must allow `srcdoc` and scripts. | Card only |
 | **Self-hosted iframe** | Download `mercury-typography.html` and point the iframe’s `src` to it. | Card only |
 
-Mercury uses built-in browser APIs and requires no third-party libraries. The CDN example loads [a fixed version of mercury.js](https://github.com/mtsk-studio/profile-cards/blob/970378af0f40be553e0575c99386b6c5cc79748e/mercury.js) independently of GitHub Pages. To upgrade, copy a fresh snippet, replacing the script URL and integrity hash together. For self-hosted embeds, replace the downloaded file. See [hosting and build notes](TECHNIQUES.md#mercury-distribution).
+Mercury uses built-in browser APIs and requires no third-party libraries. The CDN example loads [a fixed version of mercury.js](https://github.com/mtsk-studio/profile-cards/blob/3175e7a3f4861b9123e96c7e9266cbe68e2b1e11/mercury.js) independently of GitHub Pages. To upgrade, copy a fresh snippet, replacing the script URL and integrity hash together. For self-hosted embeds, replace the downloaded file. See [hosting and build notes](TECHNIQUES.md#mercury-distribution).
 
 ### Mercury settings and examples
 
@@ -130,7 +130,7 @@ To make each tap stronger, choose **Single tap**, set **Starting scatter** to `0
 | Wide push | 90 px | 4 | 1 | 2.26 s |
 | Big burst | 140 px | 7 | 2 | 3 s |
 
-**Wide push** and **Big burst** enable pointer input and select **Full viewport** when the format supports it. Choose **Scatter** after the preset if you want a smaller area. Clear **Radius** to scale the brush with the card.
+All three presets enable pointer input and set the four values above. **Wide push** and **Big burst** select **Full viewport** when the format supports it. **Default** returns scatter to the card. Your tap progression, reset interval, link delay and playback speed stay unchanged. Use **Reset settings** to restore all defaults.
 
 - **Inside the card** (`box="yes"`) keeps all motion within the card, including on transparent artwork.
 - **Across the section** (`box="no"`) uses the nearest ancestor marked `data-mercury-scope`. Without a marker, Mercury looks for a surrounding `header`, `section`, `article` or `dialog`, then falls back to the viewport.
@@ -161,11 +161,11 @@ With the interactive canvas focused, press **Enter** to scatter, **Space** to pa
 - **Logos** · Paste or upload a PNG, JPEG or WebP up to 10 MB. The editor processes it locally, fits it within 960 × 640 pixels and can remove a flat background. Use a transparent PNG for a precise outline. The exported code includes the image. Choose **Use text** to return to lettering.
 - **Metal and background** · Adjust reflection or pick a custom metal color. A custom color hides the finish switch. The background, decorative droplets and switch appear only in **With card** mode.
 - **Intro** · **Assemble** gathers droplets into the artwork. **Fade in** reveals it over 1.9 seconds at normal speed. Choose **Replay intro** to repeat either effect. **Play intro** from **None** selects Assemble. Choose None again to start fully formed. Reduced motion skips automatic intros.
-- **Quality** · **Automatic** keeps a little liquid texture. **High** smooths the settled outline and suits small logos and lettering. **Low power** reduces rendering work.
+- **Quality** · **Automatic** keeps a little liquid texture. **High** smooths the settled outline and suits small logos and lettering. **Low power** reduces rendering work. On slow WebGL devices, Mercury paces drawing to keep input responsive while retaining your selected resolution and particle detail.
 
 | Download | Result |
 | --- | --- |
-| **Download card** | Standalone interactive HTML with your artwork and settings. Scatter stays within the document. |
+| **Download card** | Standalone interactive HTML with your artwork and settings. Customized files preserve the shape, maximum width and position. Scatter stays within the card. |
 | **PNG** | Assembled text or logo on transparency, even during a burst. |
 | **JPEG** | Full scene inside the card, including the background and any enabled side droplets. |
 
@@ -175,6 +175,8 @@ With the interactive canvas focused, press **Enter** to scatter, **Space** to pa
 <summary><strong>Layout and JavaScript</strong> · Sizing, positioning and live updates</summary>
 
 The component fills the available width with a default width-to-height ratio of 3.5. Under **Size and layout**, set **Max width** to enable **Card position**. This positions the entire card. Use **Text or logo** and **Vertical** to align the artwork inside it.
+
+**Open standalone** and customized **Download card** files fit the chosen shape inside the browser window. For example, a right-aligned square with a 300 px maximum width stays 300 × 300 px when there is room and shrinks proportionally on smaller screens. **Fill container** uses the available height instead. The unmodified MTSK download keeps its built-in text editor.
 
 ```html
 <!-- A compact wordmark at the right of a header -->
