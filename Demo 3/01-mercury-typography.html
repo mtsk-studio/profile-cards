@@ -721,9 +721,27 @@ function drawFlat(isolated,skip){
  if(smooth&&!still)paint(g,0,count,true)
  if(amount>count)paint(g,count,amount)
 }
+// For transparent lettering only the particle bounds can contribute pixels.
+// Keep a margin for the field mipmaps, filtering and neighbouring derivatives.
+let inkBounds=null
+function measureInk(){
+ let left=asp,right=-asp,bottom=1,top=-1
+ for(let i=0;i<amount*6;i+=6){
+  const x=positions[i],y=positions[i+1],r=1.76*positions[i+2]
+  left=min(left,x-r);right=max(right,x+r);bottom=min(bottom,y-r);top=max(top,y+r)
+ }
+ const pad=max(24,Math.ceil(height/60))
+ const x=max(0,floor((left/asp+1)*width/2)-pad),y=max(0,floor((bottom+1)*height/2)-pad)
+ const w=min(width,Math.ceil((right/asp+1)*width/2)+pad)-x
+ const h=min(height,Math.ceil((top+1)*height/2)+pad)-y
+ return w*h<width*height*.9?[x,y,max(0,w),max(0,h)]:null
+}
 function renderDrops(isolated=bare,skip=0){
  if(flat)return drawFlat(isolated,skip)
- if(!fieldReady)buildField(skip)
+ if(!fieldReady){
+  buildField(skip)
+  inkBounds=isolated?measureInk():null
+ }
  const u=use(puddle)
  gl.uniform1f(u.reflection,options.reflection)
  gl.uniform1f(u.polish,options.quality==='high'?1:options.quality==='low'?0:.55)
@@ -731,7 +749,13 @@ function renderDrops(isolated=bare,skip=0){
  gl.uniform1i(u.field,0)
  gl.uniform1i(u.glyph,1);gl.uniform4fv(u.glyphMap,glyphMap)
  gl.uniform1f(u.detailScale,detailScale);gl.uniform1i(u.isolated,isolated?1:0)
+ if(inkBounds){
+  gl.clear(gl.COLOR_BUFFER_BIT)
+  gl.enable(gl.SCISSOR_TEST)
+  gl.scissor(...inkBounds)
+ }
  full()
+ if(inkBounds)gl.disable(gl.SCISSOR_TEST)
 }
 function buildField(skip){
  gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT)
@@ -812,6 +836,11 @@ function draw(dt){
 
 // Keep full-size render targets. Idle frames must not count as GPU stalls.
 let deadline=0,lag=0,hz=60,retry=0
+let pendingFrame=null,paceUntil=0
+function clearFence(){
+ if(pendingFrame)gl.deleteSync(pendingFrame)
+ pendingFrame=null
+}
 function wake(){
  if(!raf&&shown&&!suspended&&!document.hidden&&!gl?.isContextLost())raf=requestAnimationFrame(tick)
 }
@@ -819,8 +848,18 @@ function tick(now){
  raf=0
  if(document.hidden||!shown||suspended)return
  if((!paused||previewing)&&now<deadline-1.2){wake();return}
+ // Leave the event loop free for input instead of queuing more expensive
+ // frames behind a slow renderer. Never wait synchronously for the GPU.
+ if(pendingFrame){
+  if(gl.clientWaitSync(pendingFrame,0,0)===gl.TIMEOUT_EXPIRED){wake();return}
+  clearFence()
+  // Some software drivers stall presentation itself. Give the compositor
+  // one turn to deliver queued pointer events before the next costly draw.
+  if(now-previous>70&&previous){wake();return}
+ }
  const elapsed=previous?now-previous:16
  previous=now
+ if(gl&&elapsed>70)paceUntil=now+2500
  const active=pointer||clock<settleAt
  if(!active)lag=0
  else if(hz===60){
@@ -829,7 +868,7 @@ function tick(now){
  }else if(now>=retry){hz=60;lag=0}
  const frame=1000/(active?hz:30)
  deadline=(now-deadline>frame?now:deadline)+frame
- const elapsedSeconds=min(.05,elapsed*.001)
+ const elapsedSeconds=min(.15,elapsed*.001)
  // Recovery only retimes the springs, never the lighting or idle beads.
  const elapsedMotion=paused&&!previewing?0:elapsedSeconds*options.speed
  visualTime+=elapsedMotion
@@ -841,7 +880,10 @@ function tick(now){
   for(let n=1;n<steps;n++){clock+=step;amount=0;typography(step,bare,true)}
   clock+=dt-(steps-1)*step;draw(step)
  }else{clock+=dt;draw(min(dt,.035))}
- if((!paused||previewing)&&(burst||!(flat&&fieldReady&&clock>tintUntil)))wake()
+ if((!paused||previewing)&&(burst||!(flat&&fieldReady&&clock>tintUntil))){
+  if(now<paceUntil)pendingFrame=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0)
+  wake()
+ }
  else previous=deadline=0
 }
 function play(){
@@ -954,10 +996,15 @@ function ripple(x,y){
  }
  wake()
 }
+// Compare input times, even when a slow frame delays event dispatch.
+function inputTime(e){
+ const now=performance.now()
+ return e.timeStamp>0&&e.timeStamp<=now?e.timeStamp:now
+}
 function finishTap(e){
  const start=pressStart
  pressStart=null
- const now=performance.now()
+ const now=inputTime(e)
  if(!start||e.type!=='pointerup'||now-start.time>=600||hypot(e.clientX-start.x,e.clientY-start.y)>12){
   clearTaps()
   return
@@ -969,7 +1016,10 @@ function finishTap(e){
    clearPendingLink();previousTap=null;cancelsPending=true
   }
  }
- const double=!cancelsPending&&previousTap&&previousTap.type===e.pointerType&&now-previousTap.time<330&&
+ // Allow a little extra time for a touch burst after a stalled frame.
+ // Navigation always requires the original, stricter double-tap interval.
+ const interval=!options.href&&e.pointerType==='touch'&&performance.now()<paceUntil?500:330
+ const double=!cancelsPending&&previousTap&&previousTap.type===e.pointerType&&now-previousTap.time<interval&&
     hypot(e.clientX-previousTap.x,e.clientY-previousTap.y)<25
  const energy=options.interactive?scatterEnergy(now):options.scatter
  if(options.href){
@@ -980,7 +1030,7 @@ function finishTap(e){
   }
   if(double){
    previousTap=null
-   pendingLink={x:e.clientX,y:e.clientY,until:now+options.linkDelay}
+   pendingLink={x:e.clientX,y:e.clientY,until:performance.now()+options.linkDelay}
    linkTimer=setTimeout(openDelayedLink,options.linkDelay)
    return
   }
@@ -1011,7 +1061,7 @@ function pressPointer(e){
  pointers.add(e.pointerId)
  if(options.interactive){play();track(e);hold=true}
  if(e.isPrimary&&pointers.size===1)
-  pressStart={id:e.pointerId,x:e.clientX,y:e.clientY,mx,my,time:performance.now()}
+  pressStart={id:e.pointerId,x:e.clientX,y:e.clientY,mx,my,time:inputTime(e)}
  else clearTaps()
 }
 function movePointer(e){
@@ -1043,7 +1093,7 @@ cv.onpointerup=cv.onpointercancel=cv.onlostpointercapture=e=>{
 // Ignore compatibility events following touch, pen or native pointer input.
 const mouseOnly=e=>!nativeMouse&&!e.sourceCapabilities?.firesTouchEvents&&
  !e.pointerType&&performance.now()-lastContact>650
-const mouseEvent=(e,type)=>({type,button:e.button,isPrimary:true,pointerType:'mouse',
+const mouseEvent=(e,type)=>({type,button:e.button,timeStamp:e.timeStamp,isPrimary:true,pointerType:'mouse',
  pointerId:-1,clientX:e.clientX,clientY:e.clientY})
 cv.onmousedown=e=>{if(mouseOnly(e))pressPointer(mouseEvent(e,'pointerdown'))}
 cv.onmousemove=e=>{if(!nativeHover&&mouseOnly(e))movePointer(mouseEvent(e,'pointermove'))}
@@ -1073,7 +1123,7 @@ document.addEventListener('visibilitychange',visibility)
 if('ResizeObserver' in window)new ResizeObserver(()=>{dirty=true;wake()}).observe(cv)
 else window.addEventListener('resize',()=>{dirty=true;wake()})
 if('IntersectionObserver' in window)new IntersectionObserver(([entry])=>{shown=entry.isIntersecting;visibility()}).observe(stage)
-cv.addEventListener('webglcontextlost',e=>{e.preventDefault();endBurst();cancelAnimationFrame(raf);raf=0})
+cv.addEventListener('webglcontextlost',e=>{e.preventDefault();pendingFrame=null;endBurst();cancelAnimationFrame(raf);raf=0})
 cv.addEventListener('webglcontextrestored',()=>{
  setupGPU();width=height=typesetAspect=0;dirty=true;restart()
 })
