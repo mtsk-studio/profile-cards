@@ -1,6 +1,6 @@
 # Profile Cards
 
-<a href="https://mtsk-studio.github.io/profile-cards/">
+<a href="https://github.com/mtsk-studio">
 <picture>
   <source media="(max-width: 767px)" type="image/avif" srcset="https://raw.githubusercontent.com/mtsk-studio/mtsk-studio/main/assets/profile-cards-v2-mobile.avif">
   <source type="image/avif" srcset="https://raw.githubusercontent.com/mtsk-studio/mtsk-studio/main/assets/profile-cards-v2.avif">
